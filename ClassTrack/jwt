@@ -1,0 +1,23 @@
+export MAIL_HOST=smtp.gmail.com MAIL_PORT=587
+read 'MAIL_USERNAME?Gmail sender address: '
+read -rs 'MAIL_PASSWORD?Gmail app password: '; echo
+export MAIL_USERNAME MAIL_PASSWORD
+export MAIL_FROM="$MAIL_USERNAME"
+./mvnw spring-boot:run
+
+
+#!/bin/zsh
+
+cd "$(dirname "$0")"
+
+export JWT_SECRET="${JWT_SECRET:-$(openssl rand -base64 48)}"
+
+export DB_URL="jdbc:mysql://127.0.0.1:3306/classtrack_db"
+export DB_USERNAME="root"
+export DB_PASSWORD="root123"
+
+export SPRING_PROFILES_ACTIVE="dev"
+
+chmod +x mvnw
+
+./mvnw spring-boot:run
