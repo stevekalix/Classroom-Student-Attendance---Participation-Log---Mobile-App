@@ -4,10 +4,10 @@ An iPhone classroom attendance and participation app. SwiftUI connects to a sepa
 
 ## Projects
 
-- [Frontend](Frontend/README.md): iOS 17+, SwiftUI, MVVM, URLSession, Keychain, LocalAuthentication and Swift Charts. Open [ClassTrack.xcodeproj](Frontend/ClassTrack.xcodeproj) on a Mac with Xcode 16 or later.
-- [Backend](Backend/README.md): Spring Boot 4.0.10, Spring Security, JPA/Hibernate, Flyway, BCrypt, signed JWT, Actuator and OpenAPI.
-- [Architecture](Documentation/Architecture.md), [database design](Documentation/DatabaseDesign.md), [API reference](Documentation/API-Documentation.md), [testing](Documentation/Testing.md), [troubleshooting](Documentation/Troubleshooting.md).
-- Import [Postman collection](Documentation/ClassTrack.postman_collection.json) to exercise the API.
+- [Frontend](ClassTrack/Frontend/README.md): iOS 17+, SwiftUI, MVVM, URLSession, Keychain, LocalAuthentication and Swift Charts. Open [ClassTrack.xcodeproj](ClassTrack/Frontend/ClassTrack.xcodeproj) on a Mac with Xcode 16 or later.
+- [Backend](ClassTrack/Backend/README.md): Spring Boot 4.0.10, Spring Security, JPA/Hibernate, Flyway, BCrypt, signed JWT, Actuator and OpenAPI.
+- [Architecture](ClassTrack/Documentation/Architecture.md), [database design](ClassTrack/Documentation/DatabaseDesign.md), [API reference](ClassTrack/Documentation/API-Documentation.md), [testing](ClassTrack/Documentation/Testing.md), [troubleshooting](ClassTrack/Documentation/Troubleshooting.md).
+- Import [Postman collection](ClassTrack/Documentation/ClassTrack.postman_collection.json) to exercise the API.
 
 ## Start the backend
 
@@ -49,8 +49,8 @@ Verify `http://localhost:8080/actuator/health`. The API base is `http://127.0.0.
 ## Start the iPhone app
 
 1. Open the Xcode project on a Mac and select the **ClassTrack** scheme and an iPhone simulator.
-2. Set `API_BASE_URL` in [Debug.xcconfig](Frontend/Config/Debug.xcconfig). The default works when the backend is on the same Mac. If the backend runs on this Windows PC, use its LAN address or local hostname, even for a simulator on a different Mac.
-3. For a physical iPhone, choose your signing team, use the backend machine's LAN address, and permit local network access. See the [frontend README](Frontend/README.md) for ATS details.
+2. Set `API_BASE_URL` in [Debug.xcconfig](ClassTrack/Frontend/Config/Debug.xcconfig). The default works when the backend is on the same Mac. If the backend runs on this Windows PC, use its LAN address or local hostname, even for a simulator on a different Mac.
+3. For a physical iPhone, choose your signing team, use the backend machine's LAN address, and permit local network access. See the [frontend README](ClassTrack/Frontend/README.md) for ATS details.
 4. Build and run. Register, add students, mark attendance, add notes and verify the dashboard.
 5. Enable biometric unlock in Settings after signing in. In Simulator, use **Features → Face ID → Enrolled** and **Matching Face**. Use the equivalent Touch ID controls where available.
 
@@ -60,8 +60,12 @@ Four tabs provide dashboard analytics, paginated/searchable roster, dated attend
 
 All records are scoped to the signed-in teacher. Soft deletion retains attendance and notes; choose inactive students in roster filters to view archived records. A roll ID remains reserved after archival. There is no reactivation endpoint.
 
+## Account recovery
+
+On the sign-in screen, choose **Forgot Password?**, enter the registered email address, verify the six-digit code and choose a new password. Signing in with the new password starts a fresh session. Configure the backend SMTP account before enabling recovery for teachers. [SMTP setup and macOS / PowerShell commands](ClassTrack/Backend/README.md#password-recovery-and-smtp)
+
 ## Verification and limitations
 
-The backend was compiled and integration-tested against a newly created isolated MySQL schema on Windows. See [Testing](Documentation/Testing.md) for the exact verification record. Xcode and Apple SDKs are unavailable on Windows: iOS compilation, simulator/UI execution, device signing, ATS behavior and biometric hardware flows must be verified on a Mac/iPhone. Source and target memberships are supplied for app, unit tests and UI tests.
+The verification record covers the Java build, isolated MySQL migrations and authentication tests, and iPhone simulator builds and XCTest runs. Physical-device signing and biometric hardware checks require an iPhone. [Testing](ClassTrack/Documentation/Testing.md)
 
 Release configuration requires your HTTPS API hostname; the example domain must be replaced. A release does not enable local-network ATS exceptions. Production deployment is not included. Use the `prod` Spring profile to require explicit database configuration and disable API documentation.
