@@ -6,6 +6,7 @@ import Combine
     static let sentMessage = "If an account exists with this email address, a verification code has been sent."
     @Published var path: [Step] = [] {
         didSet {
+            guard path != oldValue else { return }
             operation = UUID()
             loading = false
             error = nil

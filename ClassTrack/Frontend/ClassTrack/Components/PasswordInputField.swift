@@ -24,6 +24,8 @@ struct PasswordInputField: View {
                 .autocorrectionDisabled()
                 .privacySensitive()
                 .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { focused = false }
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel(title)
                 .accessibilityIdentifier(identifier)

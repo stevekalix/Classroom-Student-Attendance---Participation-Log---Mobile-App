@@ -8,6 +8,8 @@ Coverage includes unknown-address response parity, configured and missing SMTP c
 
 Run `chmod +x mvnw && ./mvnw clean verify` from Backend with Docker available, or set the isolated MySQL test variables described below. On Windows use `.\mvnw.cmd clean verify`.
 
+On Xcode 27.2 with an iPhone 18 Pro simulator running iOS 27.2, the shared ClassTrack scheme built the app and both test targets. All 11 unit tests and four UI tests passed. The full-flow UI test used the packaged backend, a separate fresh MySQL schema and a local SMTP receiver with authentication and verified STARTTLS. It read the actual generated email, entered its code on the simulator, submitted the new password and saw the success alert back at sign-in. Delivery to an external provider and biometric hardware were outside this run.
+
 The simulator suite includes service/validation tests, loading and error recovery, abandoned navigation, leading-zero OTP paste, form cleanup, password toggles, and back navigation. The optional `testRecoveryThroughLocalMailbox` runs against a real backend with a disposable teacher and a test SMTP mailbox. Supply an address that exists only in the test schema and configure the test SMTP receiver to write its latest raw message to a private local file accessible to the simulator. The test changes that teacher's password.
 
 ```zsh

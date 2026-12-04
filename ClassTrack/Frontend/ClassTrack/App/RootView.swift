@@ -14,6 +14,12 @@ struct RootView: View {
 
 private struct AuthenticationNavigation: View {
     @StateObject private var recovery = PasswordResetViewModel()
+    @State private var notice: Notice?
+    private struct Notice: Identifiable {
+        let id = UUID()
+        let title: String
+        let message: String?
+    }
     var body: some View {
         NavigationStack(path: $recovery.path) {
             LoginView()
@@ -26,9 +32,18 @@ private struct AuthenticationNavigation: View {
                 }
         }
         .environmentObject(recovery)
-        .alert("Password reset successfully.", isPresented: $recovery.completed) { Button("OK") {} }
-        .alert("Password recovery", isPresented: Binding(get: { recovery.error != nil }, set: { if !$0 { recovery.error = nil } })) {
-            Button("OK") { recovery.error = nil }
-        } message: { Text(recovery.error ?? "") }
+        .onChange(of: recovery.completed) { _, completed in
+            if completed { notice = Notice(title: "Password reset successfully.", message: nil) }
+        }
+        .onChange(of: recovery.error) { _, error in
+            if let error { notice = Notice(title: "Password recovery", message: error) }
+        }
+        .alert(item: $notice) { notice in
+            Alert(title: Text(notice.title), message: notice.message.map { Text($0) },
+                  dismissButton: .default(Text("OK")) {
+                      recovery.completed = false
+                      recovery.error = nil
+                  })
+        }
     }
 }
