@@ -32,7 +32,7 @@ final class AuthViewModel: ObservableObject {
  func authenticate(name: String = "", email: String, password: String, confirmation: String = "", register: Bool = false) async {
  guard !isLoading else { return }
  guard Validators.email(email), !password.isEmpty else { error = "Enter a valid email address and password."; return }
- if register && (name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 150 || !Validators.password(password) || password != confirmation) { error = "Enter your name and matching passwords with at least 10 characters, uppercase, lowercase and a number."; return }
+ if register && (name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 150 || !Validators.password(password) || password != confirmation) { error = "Enter your name and matching passwords. \(Validators.passwordHint)"; return }
  isLoading = true; error = nil; defer { isLoading = false }
  do {
  api.token = nil

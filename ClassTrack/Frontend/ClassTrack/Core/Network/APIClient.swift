@@ -17,7 +17,7 @@ final class APIClient: APIClientProtocol {
  guard let url = parts.url else { throw APIError.invalidResponse }
  var request = URLRequest(url: url); request.httpMethod = method.rawValue; request.httpBody = body; request.timeoutInterval = 30
  request.setValue("application/json", forHTTPHeaderField: "Content-Type")
- if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+ if let token, !APIEndpoint.publicAuth.contains(path) { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
  let data: Data; let response: URLResponse
  do { (data, response) = try await session.data(for: request) }
  catch is CancellationError { throw CancellationError() }
@@ -26,7 +26,7 @@ final class APIClient: APIClientProtocol {
  try Task.checkCancellation()
  guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
  if http.statusCode == 401 {
- if path == APIEndpoint.login || path == APIEndpoint.register {
+ if APIEndpoint.publicAuth.contains(path) {
  let envelope = try? JSONDecoder().decode(APIResponse<EmptyResponse>.self, from: data)
  throw APIError.server(401, envelope?.message ?? "Invalid email or password.")
  }
@@ -40,7 +40,9 @@ final class APIClient: APIClientProtocol {
  if http.statusCode == 204, let empty = EmptyResponse() as? T { return empty }
  do {
  let envelope = try JSONDecoder().decode(APIResponse<T>.self, from: data)
- guard envelope.success, let value = envelope.data else { throw APIError.invalidResponse }
+ guard envelope.success else { throw APIError.invalidResponse }
+ if envelope.data == nil, let empty = EmptyResponse() as? T { return empty }
+ guard let value = envelope.data else { throw APIError.invalidResponse }
  return value
  } catch let error as APIError { throw error } catch { throw APIError.decoding }
  }

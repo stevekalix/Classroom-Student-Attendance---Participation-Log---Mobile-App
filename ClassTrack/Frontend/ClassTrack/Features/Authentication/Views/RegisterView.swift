@@ -32,16 +32,11 @@ struct RegisterView: View {
 
             Section("Secure your account") {
 
-                SecureField("Password", text: $password)
-                    .textContentType(.newPassword)
-
-                SecureField(
-                    "Confirm password",
-                    text: $confirmation
-                )
-                .textContentType(.newPassword)
-
-                Text("Use at least 10 characters with uppercase, lowercase and a number.")
+                PasswordInputField(title: "Password", text: $password, identifier: "register.password")
+                PasswordInputField(title: "Confirm password", text: $confirmation,
+                                   validation: !confirmation.isEmpty && confirmation != password ? "Passwords must match." : nil,
+                                   identifier: "register.confirm")
+                Text(Validators.passwordHint)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

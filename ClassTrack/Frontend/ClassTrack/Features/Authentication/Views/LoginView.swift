@@ -7,7 +7,7 @@ struct LoginView: View {
 
     @State private var email = ""
     @State private var password = ""
-    @State private var showPassword = false
+    @EnvironmentObject private var recovery: PasswordResetViewModel
 
     var body: some View {
 
@@ -40,46 +40,9 @@ struct LoginView: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("login.email")
 
-                    HStack {
-
-                        Group {
-
-                            if showPassword {
-
-                                TextField(
-                                    "Password",
-                                    text: $password
-                                )
-
-                            } else {
-
-                                SecureField(
-                                    "Password",
-                                    text: $password
-                                )
-                            }
-                        }
-                        .textContentType(.password)
-                        .accessibilityIdentifier("login.password")
-
-                        Button {
-
-                            showPassword.toggle()
-
-                        } label: {
-
-                            Image(
-                                systemName: showPassword
-                                    ? "eye.slash"
-                                    : "eye"
-                            )
-                        }
-                        .accessibilityLabel(
-                            showPassword
-                                ? "Hide password"
-                                : "Show password"
-                        )
-                    }
+                    PasswordInputField(title: "Password", text: $password, contentType: .password, identifier: "login.password")
+                    NavigationLink("Forgot Password?", value: PasswordResetViewModel.Step.email)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .textFieldStyle(.roundedBorder)
 
@@ -136,6 +99,10 @@ struct LoginView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(28)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: recovery.completed) { _, completed in
+            if completed { password = ""; auth.error = nil }
         }
         .background(AppColors.background)
         .navigationTitle("")
