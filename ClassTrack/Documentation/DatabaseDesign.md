@@ -63,4 +63,11 @@ Setup:
 CREATE DATABASE IF NOT EXISTS classtrack_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
-Flyway runs V1–V4 at startup. Do not edit applied migrations; add a new version for later schema changes. `ddl-auto=validate` prevents Hibernate from silently changing the schema.
+Flyway runs V1–V5 at startup. Do not edit applied migrations; add a new version for later schema changes. `ddl-auto=validate` prevents Hibernate from silently changing the schema.
+
+
+## V5 password recovery
+
+The migration adds `teachers.session_version BIGINT NOT NULL DEFAULT 0` and creates `password_reset_tokens`. Its primary key is `id`. Unique indexed `email_key` identifies a normalized email by keyed digest. Nullable `user_id` references `teachers.id`; an unknown address keeps only a keyed identifier. `reset_token_hash` has a unique index for single-use lookup. `last_sent_at` is indexed for cleanup.
+
+Each challenge stores `otp_hash`, `otp_expires_at`, `reset_token_hash`, `reset_token_expires_at`, `verified_at`, `consumed_at`, `failed_attempts`, `last_sent_at` and `created_at`. The hourly send limit uses `send_window_start` and `send_count`. Reissuing a code replaces the challenge under a row lock. Successful reset clears the token digest and increments the teacher’s session version. Under default settings hourly cleanup removes challenges last sent over 24 hours ago. [V5 migration](../Backend/src/main/resources/db/migration/V5__password_recovery.sql)

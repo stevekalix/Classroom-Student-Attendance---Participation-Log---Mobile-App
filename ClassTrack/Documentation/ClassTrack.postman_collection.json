@@ -557,6 +557,123 @@
                                                   "type":  "noauth"
                                               }
                                  }
+                 },
+                 {
+                   "name": "Password recovery",
+                   "description": "Run individual requests with a disposable registered mailbox. Set recoveryEmail, recoveryOtp, resetToken and newPassword locally. Copy data.resetToken after verifying. Resend invalidates the last challenge.",
+                   "item": [
+                     {
+                       "name": "Request verification code",
+                       "request": {
+                         "method": "POST",
+                         "auth": {
+                           "type": "noauth"
+                         },
+                         "header": [
+                           {
+                             "key": "Content-Type",
+                             "value": "application/json"
+                           }
+                         ],
+                         "url": "{{baseUrl}}/auth/forgot-password",
+                         "body": {
+                           "mode": "raw",
+                           "raw": "{\"email\": \"{{recoveryEmail}}\"}",
+                           "options": {
+                             "raw": {
+                               "language": "json"
+                             }
+                           }
+                         }
+                       }
+                     },
+                     {
+                       "name": "Verify email code",
+                       "request": {
+                         "method": "POST",
+                         "auth": {
+                           "type": "noauth"
+                         },
+                         "header": [
+                           {
+                             "key": "Content-Type",
+                             "value": "application/json"
+                           }
+                         ],
+                         "url": "{{baseUrl}}/auth/verify-otp",
+                         "body": {
+                           "mode": "raw",
+                           "raw": "{\"email\": \"{{recoveryEmail}}\", \"otp\": \"{{recoveryOtp}}\"}",
+                           "options": {
+                             "raw": {
+                               "language": "json"
+                             }
+                           }
+                         }
+                       }
+                     },
+                     {
+                       "name": "Reset password",
+                       "request": {
+                         "method": "POST",
+                         "auth": {
+                           "type": "noauth"
+                         },
+                         "header": [
+                           {
+                             "key": "Content-Type",
+                             "value": "application/json"
+                           }
+                         ],
+                         "url": "{{baseUrl}}/auth/reset-password",
+                         "body": {
+                           "mode": "raw",
+                           "raw": "{\"resetToken\": \"{{resetToken}}\", \"newPassword\": \"{{newPassword}}\", \"confirmPassword\": \"{{newPassword}}\"}",
+                           "options": {
+                             "raw": {
+                               "language": "json"
+                             }
+                           }
+                         }
+                       }
+                     },
+                     {
+                       "name": "Resend code (optional)",
+                       "request": {
+                         "method": "POST",
+                         "auth": {
+                           "type": "noauth"
+                         },
+                         "header": [
+                           {
+                             "key": "Content-Type",
+                             "value": "application/json"
+                           }
+                         ],
+                         "url": "{{baseUrl}}/auth/resend-otp",
+                         "body": {
+                           "mode": "raw",
+                           "raw": "{\"email\": \"{{recoveryEmail}}\"}",
+                           "options": {
+                             "raw": {
+                               "language": "json"
+                             }
+                           }
+                         }
+                       }
+                     }
+                   ],
+                   "event": [
+                     {
+                       "listen": "prerequest",
+                       "script": {
+                         "type": "text/javascript",
+                         "exec": [
+                           "if (!pm.environment.get('recoveryEmail')) pm.execution.skipRequest();"
+                         ]
+                       }
+                     }
+                   ]
                  }
              ],
     "variable":  [

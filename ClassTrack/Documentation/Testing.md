@@ -1,6 +1,27 @@
 # Testing and verification
 
-## Verified on 2026-11-25
+## Password recovery verification on 2026-12-04
+
+Java 21, Spring Boot 4.0.10, Flyway and Hibernate ran against a fresh MySQL 8.4.11 instance on loopback. The Maven Wrapper completed `clean verify` and produced the executable jar. All 15 JUnit tests passed. Migrations V1–V5 and Hibernate schema validation ran during application startup. Automated integration tests intercepted Spring Mail messages, checked the recipient and extracted the randomly generated OTP.
+
+Coverage includes unknown-address response parity, configured and missing SMTP credentials, valid/invalid/expired codes, persisted attempt limits, email and IP limits, resend and replay, invalid/expired tokens, concurrent consumption, weak/unchanged/mismatched passwords, successful login after reset, old-password rejection and rejection of previously issued JWTs. A signed JWT issued before the version claim was introduced is accepted before reset and rejected afterward. The pre-existing classroom workflow also passed.
+
+Run `chmod +x mvnw && ./mvnw clean verify` from Backend with Docker available, or set the isolated MySQL test variables described below. On Windows use `.\mvnw.cmd clean verify`.
+
+The simulator suite includes service/validation tests, loading and error recovery, abandoned navigation, leading-zero OTP paste, form cleanup, password toggles, and back navigation. The optional `testRecoveryThroughLocalMailbox` runs against a real backend with a disposable teacher and a test SMTP mailbox. Supply an address that exists only in the test schema and configure the test SMTP receiver to write its latest raw message to a private local file accessible to the simulator. The test changes that teacher's password.
+
+```zsh
+cd ClassTrack/Frontend
+export TEST_RUNNER_CLASSTRACK_UI_RECOVERY_EMAIL='disposable-teacher@example.test'
+export TEST_RUNNER_CLASSTRACK_UI_MAIL_FILE='/private/tmp/your-test-mailbox/latest.eml'
+xcodebuild -project ClassTrack.xcodeproj -scheme ClassTrack \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+  -parallel-testing-enabled NO API_BASE_URL='http://127.0.0.1:8080/api/v1' test
+```
+
+Without the two mailbox variables, XCTest skips only the live-mail workflow. The other simulator tests can run with the backend stopped.
+
+## Historical verification on 2026-11-25
 
 Environment: Windows 11, Oracle JDK 21.0.5, Maven 3.9.11, MySQL 8.0.42, Spring Boot 4.0.10.
 
@@ -69,4 +90,4 @@ Tests only accept local-override URLs whose database name begins `classtrack_tes
 
 The unit and UI test targets are included in the shared scheme. Run Product → Test on a Mac, or use the command in [Frontend README](../Frontend/README.md). Source tests cover validation, matching JSON fields/enums, 64-bit identifiers, calculation rules, combined search/filter query construction, ViewModel error recovery, network error handling, empty deletes, and authentication navigation.
 
-Still required on Apple hardware/tooling: compile all three targets, execute XCTest, exercise Face ID/Touch ID success/cancel/unavailable/changed enrollment, check dark mode and large Dynamic Type, validate LAN/ATS configuration, and complete a device-to-backend workflow. Static file validation is not a substitute for these checks.
+Physical-device acceptance covers Face ID/Touch ID success, cancellation, changed enrollment, LAN/ATS configuration, dark mode and large Dynamic Type.

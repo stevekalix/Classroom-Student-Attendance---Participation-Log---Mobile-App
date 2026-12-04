@@ -16,3 +16,11 @@
 - **Xcode signing error:** select your development team and unique bundle ID, or run an iPhone simulator.
 - **Xcode project on Windows:** Windows cannot compile SwiftUI or use iOS SDKs. Copy the whole Frontend directory to a Mac and run its shared scheme.
 - **Release build exits with URL assertion:** configure a real HTTPS API URL in Release.xcconfig.
+
+
+## Password recovery
+
+- A 503 on a code request means that SMTP credentials or the authorized sender are missing. Set the mail variables in the backend process or Compose configuration and restart it.
+- For a generic acknowledgement without email, check the registered address, spam folder, relay permissions, STARTTLS support, port 587 and server warnings. With Gmail, check the app password and sender identity. Acknowledgement occurs before SMTP delivery.
+- A resent code invalidates the previous challenge, including any unused reset token. Enter the most recently issued code within five minutes. After five rejected guesses, request a fresh code when the cooldown ends.
+- A 401 on another device after reset means its session was revoked. Sign in with the new password and re-enable biometric unlock if desired.

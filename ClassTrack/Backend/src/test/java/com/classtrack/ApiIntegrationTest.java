@@ -3,17 +3,14 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
-@SpringBootTest @AutoConfigureMockMvc
+@SpringBootTest(properties={"spring.mail.username=", "spring.mail.password="}) @AutoConfigureMockMvc
 class ApiIntegrationTest extends IsolatedMySqlTest {
  @Autowired MockMvc mvc;
  @Autowired ObjectMapper json;
@@ -69,6 +66,14 @@ class ApiIntegrationTest extends IsolatedMySqlTest {
  assertEquals(1,call("GET","/api/v1/students/"+id+"/notes",token,null,200).path("data").size());
  call("DELETE","/api/v1/notes/"+noteId,token,null,204);
  assertEquals(0,call("GET","/api/v1/students/"+id+"/notes",token,null,200).path("data").size());
+ }
+ @Test void recoveryUnavailableWithoutMailStillAllowsLogin() throws Exception {
+ String name = UUID.randomUUID().toString();
+ register(name);
+ String email = name + "@example.com";
+ assertEquals("MAIL_UNAVAILABLE",call("POST","/api/v1/auth/forgot-password",null,
+         json.writeValueAsString(java.util.Map.of("email",email)),503).path("code").asString());
+ call("POST","/api/v1/auth/login",null,json.writeValueAsString(java.util.Map.of("email",email,"password","TestPassword123!")),200);
  }
  @Test void protectsEndpointsAndRejectsInvalidInput() throws Exception {
  call("GET","/api/v1/students",null,null,401);call("GET","/api/v1/dashboard",null,null,401);call("GET","/actuator/health",null,null,200);call("GET","/swagger-ui/index.html",null,null,401);

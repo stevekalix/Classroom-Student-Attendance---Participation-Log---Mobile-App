@@ -2,7 +2,7 @@
 
 Base URL: `http://127.0.0.1:8080/api/v1` locally. Production must use HTTPS. JSON property names are camelCase. Identifiers are 64-bit integers. Dates are `yyyy-MM-dd`; timestamps are UTC ISO-8601 strings.
 
-Send `Authorization: Bearer <token>` except on registration, login and `/actuator/health`. Teacher IDs in payloads are never used to determine ownership.
+Send `Authorization: Bearer <token>` except on the six public authentication POST routes and `/actuator/health`. Teacher IDs in payloads are never used to determine ownership.
 
 ## Envelopes
 
@@ -44,7 +44,28 @@ Outside API base: `GET /actuator/health`, public, minimal status only.
 {"fullName":"Sample Teacher","email":"teacher@example.com","password":"ExamplePassword123!"}
 ```
 
-Passwords require 10+ characters, uppercase, lowercase and a digit, and at most 72 UTF-8 bytes. Login omits fullName. AuthResponse contains token, tokenType (`Bearer`), expiresIn (seconds), and teacher `{id,fullName,email}`. Email is unique. Password hashes never leave the backend. Registration/login have a limit of 20 requests per IP/minute; excess calls return 429 and Retry-After.
+Registration and reset require at least eight Unicode code points, an ASCII uppercase letter, lowercase letter, digit and ASCII punctuation or symbol, within 72 UTF-8 bytes. Existing passwords still work at login. Login omits fullName. AuthResponse contains token, tokenType (`Bearer`), expiresIn (seconds), and teacher `{id,fullName,email}`. Email is unique. Password hashes never leave the backend. Registration/login have a limit of 20 requests per IP/minute; excess calls return 429 and Retry-After.
+
+### Password recovery
+
+All four endpoints are public JSON POST requests under `/api/v1/auth`. Successful calls return HTTP 200 in the usual envelope. The code and token remain strings so leading zeroes are preserved.
+
+| Path | Request body | Success |
+|---|---|---|
+| `/forgot-password` | `{"email":"teacher@example.com"}` | Generic email acknowledgement, null data |
+| `/resend-otp` | Same as forgot-password | New code replaces earlier code and reset token |
+| `/verify-otp` | `{"email":"teacher@example.com","otp":"<six digits>"}` | `data.resetToken`, a 43-character opaque string |
+| `/reset-password` | `{"resetToken":"<token>","newPassword":"<new>","confirmPassword":"<new>"}` | “Password reset successfully.” and null data |
+
+Codes expire in five minutes. Verification consumes the code and issues a ten-minute token. Each code allows five guesses. Both send endpoints share a 60-second cooldown and a five-send hourly limit per address. Recovery also has a separate 20-request per IP/minute budget. A successful reset requires a different password, consumes the token and revokes all previous sessions.
+
+| HTTP | Recovery codes and next action |
+|---|---|
+| 400 | `INVALID_OTP`, retry entry. `OTP_EXPIRED`, request another code. `INVALID_RESET_TOKEN`, restart recovery. `PASSWORD_MISMATCH`, `PASSWORD_UNCHANGED`, or `VALIDATION_ERROR`, correct the form. |
+| 429 | `RESEND_COOLDOWN`, wait a minute. `EMAIL_RATE_LIMITED`, wait for the hourly window. `OTP_ATTEMPTS_EXCEEDED`, request a fresh code after cooldown. `RATE_LIMITED`, wait for the IP window. |
+| 503 | `MAIL_UNAVAILABLE`, mail credentials or sender are missing. |
+
+In Postman, use the **Password recovery** folder with a disposable registered mailbox. Supply the recovery address, OTP, reset token and new password as local environment values. Send requests individually. Resend is optional. Copy `data.resetToken` into the local reset token variable after verification.
 
 ### Student request
 

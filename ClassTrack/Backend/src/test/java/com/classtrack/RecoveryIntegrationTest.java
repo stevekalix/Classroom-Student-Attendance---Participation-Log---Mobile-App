@@ -129,6 +129,10 @@ class RecoveryIntegrationTest extends IsolatedMySqlTest {
 
     @Test void resetValidatesAndConsumesTokenOnceAndRevokesExistingSessions() throws Exception {
         String jwt = register();
+        var signingKey = io.jsonwebtoken.security.Keys.hmacShaKeyFor(IsolatedMySqlTest.SIGNING_KEY.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String legacy = io.jsonwebtoken.Jwts.builder().issuer("classtrack").subject(email)
+                .expiration(new Date(System.currentTimeMillis() + 60_000)).signWith(signingKey).compact();
+        mvc.perform(get(AUTH+"me").header("Authorization","Bearer "+legacy)).andExpect(status().isOk());
         request();
         String code = readCode();
         String token = verify(code,200).path("data").path("resetToken").asString();
@@ -152,6 +156,7 @@ class RecoveryIntegrationTest extends IsolatedMySqlTest {
         }
         postAuth("reset-password",body,400);
         mvc.perform(get(AUTH+"me").header("Authorization","Bearer "+jwt)).andExpect(status().isUnauthorized());
+        mvc.perform(get(AUTH+"me").header("Authorization","Bearer "+legacy)).andExpect(status().isUnauthorized());
         postAuth("login",Map.of("email",email,"password",ORIGINAL),401);
         var fresh = postAuth("login",Map.of("email",email,"password",NEW_PASSWORD),200).path("data").path("token").asString();
         mvc.perform(get(AUTH+"me").header("Authorization","Bearer "+fresh)).andExpect(status().isOk());

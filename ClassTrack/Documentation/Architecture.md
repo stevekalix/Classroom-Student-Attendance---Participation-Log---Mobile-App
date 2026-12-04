@@ -33,4 +33,13 @@ Bulk attendance has one transaction. A later invalid/foreign student causes all 
 
 ## Scope and operations
 
-JWTs have no refresh or revocation table. Local logout removes Keychain state; an already copied token remains valid until expiration. The IP authentication limiter is per process. Use a shared gateway limit for a multi-instance deployment. Dashboard aggregation and per-student status mapping favor clarity for a classroom-scale project; very large deployments should move count operations to aggregate queries and batch status fetches. Backend timestamps are UTC. Request dates are explicit calendar dates; omitted backend dates use UTC.
+JWTs have no refresh or revocation table. Local logout removes Keychain state; a copied token remains usable until expiry, a password reset, or signing-key rotation. The IP authentication limiter is per process. Use a shared gateway limit for a multi-instance deployment. Dashboard aggregation and per-student status mapping favor clarity for a classroom-scale project; very large deployments should move count operations to aggregate queries and batch status fetches. Backend timestamps are UTC. Request dates are explicit calendar dates; omitted backend dates use UTC.
+
+
+## Account recovery
+
+The signed-out NavigationStack owns a PasswordResetViewModel. The views share it through email entry, verification and reset. Leaving a step invalidates pending UI completions. The model clears the OTP and form values on navigation and releases the reset token when the reset screen closes. AuthService uses the existing URLSession client and public recovery endpoints. Biometric unlock still calls the protected `/auth/me` endpoint.
+
+The reset service locks a MySQL challenge row per address. Requests for unregistered addresses participate in the same expiry, attempt and send limits. An hourly cleanup removes old challenge rows. Spring Mail delivers only to the teacher’s stored address after commit, outside the request thread. HMAC-SHA-256 uses a domain prefix for each digest and binds OTPs to the normalized address. Transactional verification records failed guesses even when the API rejects a code.
+
+Reset locks the token row, verifies its expiry, changes the BCrypt hash, increments the teacher’s session version and consumes the token in one transaction. Each protected request checks the signed JWT version against the teacher row already loaded to authenticate the principal. Existing JWTs without the version claim are treated as version zero. The IP limiter uses separate process-local buckets for recovery and sign-in/registration. The database enforces the per-address limits across instances.
