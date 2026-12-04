@@ -18,7 +18,6 @@ public class AuthServiceImpl implements AuthService {
  public AuthResponse register(RegisterRequest r) {
  String email=r.email().strip().toLowerCase(Locale.ROOT);
  if(teachers.existsByEmail(email)) throw new ApiException(409,"EMAIL_EXISTS","Email already registered");
- if(r.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72) throw new ApiException(400,"PASSWORD_TOO_LONG","Password must not exceed 72 UTF-8 bytes");
  Teacher t=new Teacher();t.setEmail(email);t.setFullName(r.fullName().strip());t.setPasswordHash(encoder.encode(r.password()));teachers.saveAndFlush(t);return response(t);
  }
  public AuthResponse login(LoginRequest r) {
@@ -30,5 +29,5 @@ public class AuthServiceImpl implements AuthService {
  public Teacher current() { var auth=SecurityContextHolder.getContext().getAuthentication(); if(auth==null) throw new UnauthorizedException("Authentication required");return teachers.findByEmail(auth.getName()).orElseThrow(()->new UnauthorizedException("Account unavailable")); }
  public TeacherResponse me() { return teacher(current()); }
  private TeacherResponse teacher(Teacher t) { return new TeacherResponse(t.getId(),t.getFullName(),t.getEmail()); }
- private AuthResponse response(Teacher t) { return new AuthResponse(jwt.issue(t.getEmail()),"Bearer",jwt.expirationSeconds(),teacher(t)); }
+ private AuthResponse response(Teacher t) { return new AuthResponse(jwt.issue(t.getEmail(), t.getSessionVersion()),"Bearer",jwt.expirationSeconds(),teacher(t)); }
 }

@@ -14,18 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest @AutoConfigureMockMvc
-class ApiIntegrationTest {
- static MySQLContainer mysql;
- @DynamicPropertySource static void config(DynamicPropertyRegistry r) {
- String url=System.getenv("TEST_DB_URL");
- if(url==null) { mysql=new MySQLContainer("mysql:8.0.42");mysql.start();r.add("spring.datasource.url",mysql::getJdbcUrl);r.add("spring.datasource.username",mysql::getUsername);r.add("spring.datasource.password",mysql::getPassword); }
- else {
- if(!url.matches("jdbc:mysql://[^/]+/classtrack_test_[a-zA-Z0-9_]+(\\?.*)?")) throw new IllegalArgumentException("Only isolated classtrack_test_* schemas are allowed");
- r.add("spring.datasource.url",()->url);r.add("spring.datasource.username",()->System.getenv().getOrDefault("TEST_DB_USERNAME","root"));r.add("spring.datasource.password",()->System.getenv().getOrDefault("TEST_DB_PASSWORD","root123"));
- }
- r.add("springdoc.api-docs.enabled",()->true);
- r.add("app.jwt.secret",()->"isolated-test-signing-secret-32-bytes-minimum");
- }
+class ApiIntegrationTest extends IsolatedMySqlTest {
  @Autowired MockMvc mvc;
  @Autowired ObjectMapper json;
  private JsonNode call(String method,String path,String token,String body,int expected) throws Exception {
@@ -86,7 +75,7 @@ class ApiIntegrationTest {
  call("POST","/api/v1/auth/register",null,"{\"fullName\":\"\",\"email\":\"bad\",\"password\":\"weak\"}",400);
  String token=register(UUID.randomUUID().toString());
  call("GET","/api/v1/students?size=1000",token,null,400);call("GET","/api/v1/students?status=INVALID",token,null,400);call("GET","/api/v1/attendance?date=bad",token,null,400);
- String expired=new com.classtrack.security.JwtService("isolated-test-signing-secret-32-bytes-minimum",-1).issue("nobody@example.com");
+ String expired=new com.classtrack.security.JwtService("isolated-test-signing-secret-32-bytes-minimum",-1).issue("nobody@example.com", 0);
  call("GET","/api/v1/students",expired,null,401);
  assertEquals(0,call("GET","/api/v1/dashboard",token,null,200).path("data").path("attendancePercentage").asDouble());
  }

@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 class ServiceUnitTest {
  @Test void percentageExcludesUnmarkedAndHandlesZero() { assertEquals(0,DateUtils.percentage(0,0,0));assertEquals(89.58,DateUtils.percentage(40,3,48)); }
- @Test void invalidJwtAndShortSecretsFail() { assertThrows(IllegalArgumentException.class,()->new JwtService("short",3600));var jwt=new JwtService("unit-test-signing-secret-at-least-32-bytes",3600);assertEquals("t@example.com",jwt.subject(jwt.issue("t@example.com")));assertThrows(io.jsonwebtoken.JwtException.class,()->jwt.subject("tampered.token.data")); }
+ @Test void invalidJwtAndShortSecretsFail() { assertThrows(IllegalArgumentException.class,()->new JwtService("short",3600));var jwt=new JwtService("unit-test-signing-secret-at-least-32-bytes",3600);assertEquals("t@example.com",jwt.claims(jwt.issue("t@example.com", 0)).getSubject());assertThrows(io.jsonwebtoken.JwtException.class,()->jwt.claims("tampered.token.data")); }
  @Test void duplicateBatchIsRejectedBeforeWriting() {
  var repo=mock(AttendanceRepository.class);var svc=new AttendanceServiceImpl(repo,mock(StudentService.class),mock(AuthService.class));
  var row=new AttendanceRequest(1L,LocalDate.now(),AttendanceStatus.PRESENT);

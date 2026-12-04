@@ -15,6 +15,6 @@ public class JwtService {
  key=Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)); this.expiration=expiration;
  }
  public long expirationSeconds() { return expiration; }
- public String issue(String email) { Instant now=Instant.now(); return Jwts.builder().issuer("classtrack").subject(email).issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expiration))).signWith(key).compact(); }
- public String subject(String token) { return Jwts.parser().verifyWith(key).requireIssuer("classtrack").build().parseSignedClaims(token).getPayload().getSubject(); }
+ public String issue(String email, long version) { Instant now=Instant.now(); return Jwts.builder().issuer("classtrack").subject(email).claim("sv",version).issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expiration))).signWith(key).compact(); }
+ public Claims claims(String token) { return Jwts.parser().verifyWith(key).requireIssuer("classtrack").build().parseSignedClaims(token).getPayload(); }
 }
