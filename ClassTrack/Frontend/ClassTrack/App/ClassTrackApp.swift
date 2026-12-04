@@ -6,3 +6,6 @@ struct ClassTrackApp: App {
  @AppStorage("appearance") private var appearance = Appearance.system.rawValue
  var body: some Scene { WindowGroup { RootView().environmentObject(auth).environmentObject(router).tint(AppColors.primary).preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme) } }
 }
+
+
+
