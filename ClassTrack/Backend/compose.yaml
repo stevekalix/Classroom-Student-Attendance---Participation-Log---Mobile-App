@@ -22,26 +22,30 @@ services:
       dockerfile: Dockerfile
     image: classtrack-backend:local
     environment:
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: dev
+      STORAGE_PROVIDER: local
+      STORAGE_LOCAL_ROOT: /app/storage
       DB_URL: jdbc:mysql://db:3306/classtrack_db?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&useSSL=false
       DB_USERNAME: classtrack
       DB_PASSWORD: ${DB_PASSWORD:?Run Start-Docker.ps1 or configure .env first}
       JWT_SECRET: ${JWT_SECRET:?Run Start-Docker.ps1 or configure .env first}
       JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
-      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME:-}}
+      SMTP_HOST: ${SMTP_HOST:-${MAIL_HOST:-smtp.gmail.com}}
+      SMTP_PORT: ${SMTP_PORT:-${MAIL_PORT:-587}}
+      SMTP_USERNAME: ${SMTP_USERNAME:-${MAIL_USERNAME:-}}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-${MAIL_PASSWORD:-}}
+      MAIL_FROM: ${MAIL_FROM:-${SMTP_USERNAME:-${MAIL_USERNAME:-}}}
       PORT: "8080"
     ports:
       - "${HOST_BIND:-127.0.0.1}:${BACKEND_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - attachment-data:/app/storage
     read_only: true
     tmpfs:
-      - /tmp:size=128m,mode=1777
+      - /tmp:size=256m,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -50,3 +54,4 @@ services:
     stop_grace_period: 30s
 volumes:
   mysql-data:
+  attachment-data:

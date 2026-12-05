@@ -18,5 +18,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
  if(w.count()>20) { res.setStatus(429);res.setHeader("Retry-After","60");res.setContentType("application/json");res.getWriter().write("{\"success\":false,\"message\":\"Too many attempts. Try again in a minute.\",\"code\":\"RATE_LIMITED\"}");return; }
  }
  chain.doFilter(req,res);
+
+ 
  }
 }

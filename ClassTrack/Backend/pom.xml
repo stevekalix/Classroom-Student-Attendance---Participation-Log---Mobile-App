@@ -5,6 +5,8 @@
   <groupId>com.classtrack</groupId><artifactId>classtrack</artifactId><version>1.0.0</version><name>ClassTrack</name>
   <properties><java.version>21</java.version><maven.compiler.proc>full</maven.compiler.proc></properties>
   <dependencies>
+    <dependency><groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>3.0.7</version></dependency>
+    <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId><version>2.60.0</version></dependency>
     <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-webmvc</artifactId>
