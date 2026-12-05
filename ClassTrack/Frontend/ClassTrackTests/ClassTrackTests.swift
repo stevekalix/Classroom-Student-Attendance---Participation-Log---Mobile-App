@@ -1,6 +1,57 @@
 import XCTest
 @testable import ClassTrack
 @MainActor final class ClassTrackTests: XCTestCase {
+ func testAcademicDateRangeAndScopeQueries() {
+  var filter = AcademicFilter(); filter.startDate = DateHelper.date("2026-11-01"); filter.endDate = DateHelper.date("2026-11-30"); filter.classroomId = 42; filter.subjectId = 7; filter.studentId = 9
+  XCTAssertTrue(filter.isValid)
+  XCTAssertTrue(filter.query.contains(URLQueryItem(name: "startDate", value: "2026-11-01")))
+  XCTAssertTrue(filter.query.contains(URLQueryItem(name: "endDate", value: "2026-11-30")))
+  XCTAssertTrue(filter.query.contains(URLQueryItem(name: "classroomId", value: "42")))
+  filter.startDate = DateHelper.date("2026-12-01"); XCTAssertFalse(filter.isValid)
+ }
+ func testParticipationAndAttachmentContracts() throws {
+  let record = try JSONDecoder().decode(AcademicRecord.self, from: Data(#"{"id":3,"studentId":1,"title":"Quiz","category":"QUIZ","activityDate":"2026-11-01","marksObtained":8.5,"maximumMarks":10}"#.utf8))
+  XCTAssertEqual(record.marksObtained, 8.5); XCTAssertEqual(record.displayTitle, "Quiz")
+  let unscored = try JSONDecoder().decode(AcademicRecord.self, from: Data(#"{"id":4,"title":"Legacy note","marksObtained":null,"maximumMarks":null}"#.utf8)); XCTAssertNil(unscored.maximumMarks)
+  let attachment = try JSONDecoder().decode(Attachment.self, from: Data(#"{"id":2,"originalName":"work.pdf","mimeType":"application/pdf","fileSize":1024,"uploadedDate":"2026-11-01T10:00:00"}"#.utf8)); XCTAssertEqual(attachment.fileSize, 1024)
+  let group = try JSONDecoder().decode(ScoreGroup.self, from: Data(#"{"groupKey":42,"attendancePercentage":88.0}"#.utf8)); XCTAssertEqual(group.id, "42"); XCTAssertEqual(group.value, 88)
+ }
+ func testPaginatedAcademicLoadingRecoversAfterError() async throws {
+  let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [StubURLProtocol.self]
+  let api = APIClient(session: URLSession(configuration: config), baseURL: URL(string: "https://example.test/api/v1")!)
+  let vm = AcademicListViewModel<Classroom>(service: AcademicService(api: api))
+  StubURLProtocol.status = 503; StubURLProtocol.data = Data(#"{"success":false,"message":"Try again"}"#.utf8)
+  await vm.load("classrooms"); XCTAssertNotNil(vm.error); XCTAssertFalse(vm.isLoading)
+  StubURLProtocol.status = 200; StubURLProtocol.data = Data(#"{"success":true,"data":{"content":[{"id":1,"name":"Science","active":true}],"number":0,"totalPages":2,"totalElements":2}}"#.utf8)
+  await vm.load("classrooms"); XCTAssertEqual(vm.items.count, 1); XCTAssertTrue(vm.hasMore); XCTAssertNil(vm.error)
+  StubURLProtocol.data = Data(#"{"success":true,"data":{"content":[{"id":2,"name":"Arts","active":true}],"number":1,"totalPages":2,"totalElements":2}}"#.utf8)
+  await vm.load("classrooms", reset: false); XCTAssertEqual(vm.items.count, 2); XCTAssertFalse(vm.hasMore)
+ }
+ func testSessionMarksRemainUnmarkedUntilExplicitChoiceAndFailureKeepsChanges() async {
+  let vm = SessionAttendanceViewModel()
+  XCTAssertTrue(vm.marks.isEmpty)
+  vm.set(.late, student: 42); XCTAssertEqual(vm.marks[42], .late); XCTAssertEqual(vm.dirty, [42])
+  XCTAssertNil(vm.marks[43])
+ }
+ func testFileDownloadRequiresAuthenticationAndHandlesExpiry() async throws {
+  let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [StubURLProtocol.self]
+  let api = APIClient(session: URLSession(configuration: config), baseURL: URL(string: "https://example.test/api/v1")!)
+  do { _ = try await api.download("attachments/1/download"); XCTFail("Authentication required") } catch { XCTAssertTrue(error is APIError) }
+  api.token = "test-token"; StubURLProtocol.status = 401; StubURLProtocol.data = Data()
+  var expired = false; api.onUnauthorized = { expired = true }
+  do { _ = try await api.download("reports/attendance/pdf"); XCTFail("Expected expired session") } catch { XCTAssertTrue(expired) }
+ }
+ func testLeaveDecisionAndReportFilterUseAuthenticatedREST() async throws {
+  let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [StubURLProtocol.self]
+  let api = APIClient(session: URLSession(configuration: config), baseURL: URL(string: "https://example.test/api/v1")!); api.token = "test-token"
+  StubURLProtocol.status = 200; StubURLProtocol.data = Data(#"{"success":true,"data":{"id":8,"status":"APPROVED","remarks":"Reviewed"}}"#.utf8)
+  let record: AcademicRecord = try await AcademicService(api: api).save("leaves/8/approve", method: .patch, body: ["remarks":"Reviewed"])
+  XCTAssertEqual(record.status, "APPROVED"); XCTAssertEqual(StubURLProtocol.lastRequest?.httpMethod, "PATCH")
+  StubURLProtocol.data = Data("%PDF-report".utf8)
+  _ = try await api.download("reports/attendance/pdf", query: AcademicFilter().query)
+  XCTAssertEqual(StubURLProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+  XCTAssertTrue(StubURLProtocol.lastRequest?.url?.query?.contains("startDate=") == true)
+ }
  func testInvalidCredentialsPreserveSessionCallbackAndServerMessage() async throws {
  let configuration = URLSessionConfiguration.ephemeral
  configuration.protocolClasses = [StubURLProtocol.self]
@@ -51,7 +102,7 @@ import XCTest
  XCTAssertFalse(Validators.password("short")); XCTAssertTrue(Validators.password("Password123!"))
  XCTAssertFalse(Validators.password(String(repeating: "Ab1", count: 30)))
  var form = StudentForm(); XCTAssertNotNil(form.validationError)
- form.fullName = "Arun"; form.rollId = "CS1"; form.className = "Year 3"; XCTAssertNil(form.validationError)
+ form.fullName = "Arun"; form.rollId = "CS1"; form.className = "Year 3"; form.subjectGroup = "Science"; XCTAssertNil(form.validationError)
  }
  func testCodableContractAndInt64Identifiers() throws {
  let data = Data(#"{"id":9007199254740991,"fullName":"Arun","rollId":"CS1","className":"Year 3","subjectGroup":"CSE","enrollmentDate":"2026-11-25","academicNotes":null,"isActive":true,"attendanceStatus":"UNMARKED"}"#.utf8)

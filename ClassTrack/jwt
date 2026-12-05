@@ -5,12 +5,12 @@ export MAIL_USERNAME MAIL_PASSWORD
 export MAIL_FROM="$MAIL_USERNAME"
 ./mvnw spring-boot:run
 
-
+/////////////////////////////////////////////////////
 #!/bin/zsh
-
 cd "$(dirname "$0")"
-
 export JWT_SECRET="${JWT_SECRET:-$(openssl rand -base64 48)}"
+
+////////////////////////////////////
 
 export DB_URL="jdbc:mysql://127.0.0.1:3306/classtrack_db"
 export DB_USERNAME="root"
@@ -21,3 +21,58 @@ export SPRING_PROFILES_ACTIVE="dev"
 chmod +x mvnw
 
 ./mvnw spring-boot:run
+
+///////////////////////////
+
+
+cd "$HOME\OneDrive\Desktop\Classroom-Student-Attendance---Participation-Log---Mobile-App\ClassTrack\Backend"
+if (-not $env:JWT_SECRET) {
+    $bytes = New-Object byte[] 64
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bytes)
+    $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+    $rng.Dispose()
+}
+mvn spring-boot:run
+
+
+
+# Cloud database configuration
+
+$env:DB_URL = "jdbc:mysql://mysql-b84e500-msr962005-ac1b.i.aivencloud.com:17388/classtrack_db?sslMode=REQUIRED"
+
+$env:DB_USERNAME = "avnadmin"
+
+$credential = Get-Credential -UserName "avnadmin" -Message "Enter Aiven MySQL password"
+
+$env:DB_PASSWORD = $credential.GetNetworkCredential().Password
+
+$env:SPRING_PROFILES_ACTIVE = "cloud"
+
+$env:SPRING_FLYWAY_BASELINE_ON_MIGRATE = "false"
+
+# JWT configuration
+
+if (-not $env:JWT_SECRET) {
+    $bytes = New-Object byte[] 48
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bytes)
+    $rng.Dispose()
+    $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+}
+
+# Memory configuration
+
+$env:MAVEN_OPTS = "-Xms128m -Xmx512m"
+
+# Verify database URL
+
+Write-Host $env:DB_URL
+
+# Start backend
+mvn spring-boot:run "-Dspring-boot.run.jvmArguments=-Xms128m -Xmx512m"
+
+
+
+
+

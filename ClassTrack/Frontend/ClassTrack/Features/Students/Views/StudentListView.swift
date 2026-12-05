@@ -33,7 +33,7 @@ struct StudentListView: View {
 
                 NavigationLink {
 
-                    StudentDetailView(studentId: student.id)
+                    Student360View(studentId: student.id)
 
                 } label: {
 

@@ -15,6 +15,6 @@ struct SettingsView: View {
  Section("Appearance") { Picker("Theme", selection: $appearance) { ForEach(Appearance.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) } } }
  Section("Privacy") { Text("Your records are available only to your teacher account. Biometric information never leaves your device. ClassTrack stores only your session token in Apple Keychain. Archived students retain their attendance and notes.").font(.footnote); LabeledContent("Version", value: vm.version) }
  Button("Log out", role: .destructive) { logout = true }
- }.navigationTitle("Settings").alert("Log out of ClassTrack?", isPresented: $logout) { Button("Cancel", role: .cancel) {}; Button("Log out", role: .destructive) { auth.logout() } }
+ }.navigationTitle("Settings").alert("Log out of ClassTrack?", isPresented: $logout) { Button("Cancel", role: .cancel) {}; Button("Log out", role: .destructive) { Task { let _: EmptyResponse? = try? await AcademicService().save("auth/logout", method: .post, body: [:]); auth.logout() } } }
  }
 }

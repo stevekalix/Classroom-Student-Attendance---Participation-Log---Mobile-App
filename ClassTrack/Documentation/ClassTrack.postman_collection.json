@@ -1,749 +1,1577 @@
 {
-    "item":  [
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"fullName\":\"Sample Teacher\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/auth/register",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ],
-                                     "auth":  {
-                                                  "type":  "noauth"
-                                              }
-                                 },
-                     "name":  "Register teacher",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));",
-                                                                   "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/auth/login",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ],
-                                     "auth":  {
-                                                  "type":  "noauth"
-                                              }
-                                 },
-                     "name":  "Login teacher",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));",
-                                                                   "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/auth/me",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Current teacher",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"fullName\":\"Arun Kumar\",\"rollId\":\"{{rollId}}\",\"className\":\"Third Year\",\"subjectGroup\":\"Computer Science\",\"enrollmentDate\":\"2020-01-01\",\"academicNotes\":\"Good progress\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/students",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Create student",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));",
-                                                                   "pm.collectionVariables.set(\"studentId\", pm.response.json().data.id);"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/students?search=kumar\u0026subjectGroup=Computer%20Science\u0026page=0\u0026size=20",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Search and filter students",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Get student",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"fullName\":\"Arun Kumar\",\"rollId\":\"{{rollId}}\",\"className\":\"Final Year\",\"subjectGroup\":\"Computer Science\",\"enrollmentDate\":\"2020-01-01\",\"academicNotes\":\"Improved participation\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "PATCH",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Edit student",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"PRESENT\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/attendance",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Mark attendance",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));",
-                                                                   "pm.collectionVariables.set(\"attendanceId\", pm.response.json().data.id);"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/attendance?date={{date}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Daily attendance",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"LATE\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "PATCH",
-                                     "url":  "{{baseUrl}}/attendance/{{attendanceId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Edit attendance",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"records\":[{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"PRESENT\"}]}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/attendance/bulk",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Bulk attendance upsert",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}/attendance",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Attendance history",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}/attendance/summary",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Attendance summary",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"category\":\"PARTICIPATION\",\"content\":\"Led the classroom discussion.\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "POST",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}/notes",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Create participation note",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));",
-                                                                   "pm.collectionVariables.set(\"noteId\", pm.response.json().data.id);"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}/notes",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "List notes",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "body":  {
-                                                  "raw":  "{\"category\":\"ACADEMIC_PROGRESS\",\"content\":\"Consistently improving.\"}",
-                                                  "options":  {
-                                                                  "raw":  {
-                                                                              "language":  "json"
-                                                                          }
-                                                              },
-                                                  "mode":  "raw"
-                                              },
-                                     "method":  "PATCH",
-                                     "url":  "{{baseUrl}}/notes/{{noteId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Edit note",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{baseUrl}}/dashboard?date={{date}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Dashboard",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "DELETE",
-                                     "url":  "{{baseUrl}}/notes/{{noteId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Delete note",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "request":  {
-                                     "method":  "DELETE",
-                                     "url":  "{{baseUrl}}/students/{{studentId}}",
-                                     "header":  [
-                                                    {
-                                                        "key":  "Content-Type",
-                                                        "value":  "application/json"
-                                                    }
-                                                ]
-                                 },
-                     "name":  "Archive student",
-                     "event":  [
-                                   {
-                                       "script":  {
-                                                      "exec":  [
-                                                                   "pm.test(\"Request succeeded\", () =\u003e pm.expect(pm.response.code).to.be.within(200, 299));"
-                                                               ],
-                                                      "type":  "text/javascript"
-                                                  },
-                                       "listen":  "test"
-                                   }
-                               ]
-                 },
-                 {
-                     "name":  "Health",
-                     "request":  {
-                                     "method":  "GET",
-                                     "url":  "{{serverUrl}}/actuator/health",
-                                     "auth":  {
-                                                  "type":  "noauth"
-                                              }
-                                 }
-                 },
-                 {
-                   "name": "Password recovery",
-                   "description": "Run individual requests with a disposable registered mailbox. Set recoveryEmail, recoveryOtp, resetToken and newPassword locally. Copy data.resetToken after verifying. Resend invalidates the last challenge.",
-                   "item": [
-                     {
-                       "name": "Request verification code",
-                       "request": {
-                         "method": "POST",
-                         "auth": {
-                           "type": "noauth"
-                         },
-                         "header": [
-                           {
-                             "key": "Content-Type",
-                             "value": "application/json"
-                           }
-                         ],
-                         "url": "{{baseUrl}}/auth/forgot-password",
-                         "body": {
-                           "mode": "raw",
-                           "raw": "{\"email\": \"{{recoveryEmail}}\"}",
-                           "options": {
-                             "raw": {
-                               "language": "json"
-                             }
-                           }
-                         }
-                       }
-                     },
-                     {
-                       "name": "Verify email code",
-                       "request": {
-                         "method": "POST",
-                         "auth": {
-                           "type": "noauth"
-                         },
-                         "header": [
-                           {
-                             "key": "Content-Type",
-                             "value": "application/json"
-                           }
-                         ],
-                         "url": "{{baseUrl}}/auth/verify-otp",
-                         "body": {
-                           "mode": "raw",
-                           "raw": "{\"email\": \"{{recoveryEmail}}\", \"otp\": \"{{recoveryOtp}}\"}",
-                           "options": {
-                             "raw": {
-                               "language": "json"
-                             }
-                           }
-                         }
-                       }
-                     },
-                     {
-                       "name": "Reset password",
-                       "request": {
-                         "method": "POST",
-                         "auth": {
-                           "type": "noauth"
-                         },
-                         "header": [
-                           {
-                             "key": "Content-Type",
-                             "value": "application/json"
-                           }
-                         ],
-                         "url": "{{baseUrl}}/auth/reset-password",
-                         "body": {
-                           "mode": "raw",
-                           "raw": "{\"resetToken\": \"{{resetToken}}\", \"newPassword\": \"{{newPassword}}\", \"confirmPassword\": \"{{newPassword}}\"}",
-                           "options": {
-                             "raw": {
-                               "language": "json"
-                             }
-                           }
-                         }
-                       }
-                     },
-                     {
-                       "name": "Resend code (optional)",
-                       "request": {
-                         "method": "POST",
-                         "auth": {
-                           "type": "noauth"
-                         },
-                         "header": [
-                           {
-                             "key": "Content-Type",
-                             "value": "application/json"
-                           }
-                         ],
-                         "url": "{{baseUrl}}/auth/resend-otp",
-                         "body": {
-                           "mode": "raw",
-                           "raw": "{\"email\": \"{{recoveryEmail}}\"}",
-                           "options": {
-                             "raw": {
-                               "language": "json"
-                             }
-                           }
-                         }
-                       }
-                     }
-                   ],
-                   "event": [
-                     {
-                       "listen": "prerequest",
-                       "script": {
-                         "type": "text/javascript",
-                         "exec": [
-                           "if (!pm.environment.get('recoveryEmail')) pm.execution.skipRequest();"
-                         ]
-                       }
-                     }
-                   ]
-                 }
-             ],
-    "variable":  [
-                     {
-                         "key":  "baseUrl",
-                         "value":  "http://127.0.0.1:8080/api/v1"
-                     },
-                     {
-                         "key":  "serverUrl",
-                         "value":  "http://127.0.0.1:8080"
-                     },
-                     {
-                         "key":  "email",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "password",
-                         "value":  "ExamplePassword123!"
-                     },
-                     {
-                         "key":  "rollId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "date",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "token",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "studentId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "attendanceId",
-                         "value":  ""
-                     },
-                     {
-                         "key":  "noteId",
-                         "value":  ""
-                     }
-                 ],
-    "info":  {
-                 "description":  "Run in order. A new teacher and student are created; the last requests delete the note and archive the student. Clear email and rollId collection variables for a fresh run.",
-                 "name":  "ClassTrack API",
-                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-             },
-    "event":  [
-                  {
-                      "script":  {
-                                     "exec":  [
-                                                  "if (!pm.collectionVariables.get(\"email\")) pm.collectionVariables.set(\"email\", \"teacher\" + Date.now() + \"@example.com\");",
-                                                  "if (!pm.collectionVariables.get(\"rollId\")) pm.collectionVariables.set(\"rollId\", \"CSE\" + Date.now());",
-                                                  "if (!pm.collectionVariables.get(\"date\")) pm.collectionVariables.set(\"date\", new Date().toISOString().slice(0, 10));"
-                                              ],
-                                     "type":  "text/javascript"
-                                 },
-                      "listen":  "prerequest"
-                  }
-              ],
-    "auth":  {
-                 "bearer":  [
-                                {
-                                    "key":  "token",
-                                    "type":  "string",
-                                    "value":  "{{token}}"
-                                }
-                            ],
-                 "type":  "bearer"
-             }
+  "item": [
+    {
+      "request": {
+        "body": {
+          "raw": "{\"fullName\":\"Sample Teacher\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "name": "Register teacher",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "name": "Login teacher",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Current teacher",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"fullName\":\"Arun Kumar\",\"rollId\":\"{{rollId}}\",\"className\":\"Third Year\",\"subjectGroup\":\"Computer Science\",\"enrollmentDate\":\"2020-01-01\",\"academicNotes\":\"Good progress\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/students",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Create student",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "pm.collectionVariables.set(\"studentId\", pm.response.json().data.id);"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students?search=kumar&subjectGroup=Computer%20Science&page=0&size=20",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Search and filter students",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Get student",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"fullName\":\"Arun Kumar\",\"rollId\":\"{{rollId}}\",\"className\":\"Final Year\",\"subjectGroup\":\"Computer Science\",\"enrollmentDate\":\"2020-01-01\",\"academicNotes\":\"Improved participation\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "PATCH",
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Edit student",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"PRESENT\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/attendance",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Mark attendance",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "pm.collectionVariables.set(\"attendanceId\", pm.response.json().data.id);"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/attendance?date={{date}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Daily attendance",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"LATE\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "PATCH",
+        "url": "{{baseUrl}}/attendance/{{attendanceId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Edit attendance",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"records\":[{\"studentId\":{{studentId}},\"attendanceDate\":\"{{date}}\",\"status\":\"PRESENT\"}]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/attendance/bulk",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Bulk attendance upsert",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/{{studentId}}/attendance",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Attendance history",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/{{studentId}}/attendance/summary",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Attendance summary",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"category\":\"PARTICIPATION\",\"content\":\"Led the classroom discussion.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/students/{{studentId}}/notes",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Create participation note",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "pm.collectionVariables.set(\"noteId\", pm.response.json().data.id);"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/students/{{studentId}}/notes",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "List notes",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "body": {
+          "raw": "{\"category\":\"ACADEMIC_PROGRESS\",\"content\":\"Consistently improving.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw"
+        },
+        "method": "PATCH",
+        "url": "{{baseUrl}}/notes/{{noteId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Edit note",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard?date={{date}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Dashboard",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/notes/{{noteId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Delete note",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "name": "Archive student",
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{serverUrl}}/actuator/health",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Password recovery",
+      "description": "Run individual requests with a disposable registered mailbox. Set recoveryEmail, recoveryOtp, resetToken and newPassword locally. Copy data.resetToken after verifying. Resend invalidates the last challenge.",
+      "item": [
+        {
+          "name": "Request verification code",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{recoveryEmail}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify email code",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/verify-otp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{recoveryEmail}}\", \"otp\": \"{{recoveryOtp}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"resetToken\": \"{{resetToken}}\", \"newPassword\": \"{{newPassword}}\", \"confirmPassword\": \"{{newPassword}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend code (optional)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/resend-otp",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{recoveryEmail}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('recoveryEmail')) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ClassTrack 2.0",
+      "description": "Run against a development account. Supply variables and select files manually; examples do not seed runtime data. Archive/delete/logout requests mutate records.",
+      "item": [
+        {
+          "name": "Create classroom",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classrooms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Science A\",\n  \"department\": \"Science\",\n  \"section\": \"A\",\n  \"academicYear\": \"2026\",\n  \"semester\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"classroomId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List classrooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/classrooms?page=0&size=20"
+          }
+        },
+        {
+          "name": "Update classroom",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classrooms/{{classroomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Science A\",\n  \"department\": \"Science\",\n  \"section\": \"A\",\n  \"academicYear\": \"2026\",\n  \"semester\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create subject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/subjects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classroomId\": \"{{classroomId}}\",\n  \"name\": \"Physics\",\n  \"code\": \"PHY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"subjectId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List subjects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/subjects?classroomId={{classroomId}}"
+          }
+        },
+        {
+          "name": "Update subject",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/subjects/{{subjectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classroomId\": \"{{classroomId}}\",\n  \"name\": \"Physics\",\n  \"code\": \"PHY\",\n  \"description\": \"Updated description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign or transfer existing student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classrooms/{{classroomId}}/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"effectiveDate\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Classroom students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/classrooms/{{classroomId}}/students"
+          }
+        },
+        {
+          "name": "Archived students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/students?active=false"
+          }
+        },
+        {
+          "name": "Restore student",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/students/{{studentId}}/restore",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Student 360",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/students/{{studentId}}/summary?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Create attendance session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/attendance/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classroomId\": \"{{classroomId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"sessionDate\": \"{{startDate}}\",\n  \"period\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"sessionId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session roster",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/attendance/sessions/{{sessionId}}/students"
+          }
+        },
+        {
+          "name": "Bulk session attendance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/attendance/bulk",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"records\": [\n    {\n      \"studentId\": \"{{studentId}}\",\n      \"status\": \"PRESENT\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Attendance history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/attendance?startDate={{startDate}}&endDate={{endDate}}&classroomId={{classroomId}}"
+          }
+        },
+        {
+          "name": "Student attendance score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/attendance/student/{{studentId}}/summary?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Classroom attendance score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/attendance/classroom/{{classroomId}}/summary?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Create participation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/participations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"classroomId\": \"{{classroomId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"title\": \"Quiz\",\n  \"category\": \"QUIZ\",\n  \"description\": \"Classroom assessment\",\n  \"activityDate\": \"{{startDate}}\",\n  \"marksObtained\": 8,\n  \"maximumMarks\": 10,\n  \"feedback\": \"Good progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"participationId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Participation history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/participations?startDate={{startDate}}&endDate={{endDate}}&studentId={{studentId}}"
+          }
+        },
+        {
+          "name": "Participation scores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/participations/student/{{studentId}}/summary?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Upload participation files (select local files)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/participations/{{participationId}}/attachments",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"attachmentId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List participation attachments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/participations/{{participationId}}/attachments"
+          }
+        },
+        {
+          "name": "Download private attachment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/attachments/{{attachmentId}}/download"
+          }
+        },
+        {
+          "name": "Create feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/feedback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"category\": \"ACADEMIC_PERFORMANCE\",\n  \"title\": \"Progress\",\n  \"description\": \"Good improvement\",\n  \"rating\": 4,\n  \"feedbackDate\": \"{{startDate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"feedbackId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Feedback history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/feedback/student/{{studentId}}?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Create leave request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/leaves",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentId}}\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{startDate}}\",\n  \"leaveType\": \"MEDICAL\",\n  \"reason\": \"Medical recovery\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { const d = pm.response.json().data; pm.collectionVariables.set(\"leaveId\", Array.isArray(d) ? d[0].id : d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pending leaves",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/leaves?status=PENDING"
+          }
+        },
+        {
+          "name": "Approve leave",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/leaves/{{leaveId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Reviewed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject leave",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/leaves/{{leaveId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"remarks\": \"Not approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload leave documents (select local files)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/leaves/{{leaveId}}/attachments",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get scoring preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/preferences"
+          }
+        },
+        {
+          "name": "Set scoring preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minimumAttendance\": 75,\n  \"attendanceWeight\": 60,\n  \"participationWeight\": 40,\n  \"maximumScore\": 10,\n  \"leavePolicy\": \"EXCLUDE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Analytics dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/dashboard?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Analytics low-attendance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/low-attendance?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Analytics rankings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/rankings?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Analytics student/{{studentId}}/performance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/student/{{studentId}}/performance?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Analytics classroom/{{classroomId}}/performance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/classroom/{{classroomId}}/performance?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "attendance pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/attendance/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "attendance csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/attendance/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "participation pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/participation/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "participation csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/participation/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "feedback pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/feedback/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "feedback csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/feedback/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "leave pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/leave/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "leave csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/leave/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "performance pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/performance/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "performance csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/performance/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "low-attendance pdf report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/low-attendance/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "low-attendance csv report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/low-attendance/csv?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Complete student PDF",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reports/student/{{studentId}}/pdf?startDate={{startDate}}&endDate={{endDate}}"
+          }
+        },
+        {
+          "name": "Remove private attachment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/attachments/{{attachmentId}}"
+          }
+        },
+        {
+          "name": "Archive participation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/participations/{{participationId}}"
+          }
+        },
+        {
+          "name": "Delete feedback",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/feedback/{{feedbackId}}"
+          }
+        },
+        {
+          "name": "Archive subject",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/subjects/{{subjectId}}"
+          }
+        },
+        {
+          "name": "Archive classroom",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/classrooms/{{classroomId}}"
+          }
+        },
+        {
+          "name": "Restore classroom",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/classrooms/{{classroomId}}/restore",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Revoke teacher sessions (run last)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080/api/v1"
+    },
+    {
+      "key": "serverUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "ExamplePassword123!"
+    },
+    {
+      "key": "rollId",
+      "value": ""
+    },
+    {
+      "key": "date",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "attendanceId",
+      "value": ""
+    },
+    {
+      "key": "noteId",
+      "value": ""
+    },
+    {
+      "key": "classroomId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "subjectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "participationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "attachmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "feedbackId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "leaveId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "startDate",
+      "value": "2026-11-01",
+      "type": "string"
+    },
+    {
+      "key": "endDate",
+      "value": "2026-11-30",
+      "type": "string"
+    }
+  ],
+  "info": {
+    "description": "Run in order. A new teacher and student are created; the last requests delete the note and archive the student. Clear email and rollId collection variables for a fresh run.",
+    "name": "ClassTrack API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "script": {
+        "exec": [
+          "if (!pm.collectionVariables.get(\"email\")) pm.collectionVariables.set(\"email\", \"teacher\" + Date.now() + \"@example.com\");",
+          "if (!pm.collectionVariables.get(\"rollId\")) pm.collectionVariables.set(\"rollId\", \"CSE\" + Date.now());",
+          "if (!pm.collectionVariables.get(\"date\")) pm.collectionVariables.set(\"date\", new Date().toISOString().slice(0, 10));"
+        ],
+        "type": "text/javascript"
+      },
+      "listen": "prerequest"
+    }
+  ],
+  "auth": {
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{token}}"
+      }
+    ],
+    "type": "bearer"
+  }
 }

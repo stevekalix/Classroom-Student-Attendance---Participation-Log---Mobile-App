@@ -1,73 +1,63 @@
-# MySQL schema
+# Database design — ClassTrack 2.0
 
-Database: `classtrack_db`. Migrations are in [db/migration](../Backend/src/main/resources/db/migration). Tables use InnoDB with UTF-8 database collation. Identifiers are BIGINT/Java Long/Swift Int64. Timestamps use UTC DATETIME(6); enrollment and attendance use DATE.
+MySQL 8.0.16+ / InnoDB, UTF-8, UTC timestamps. Flyway owns DDL; Hibernate validates. Existing migrations V1–V5 are unchanged. V6 extends the existing schema without dropping records.
 
 ```mermaid
 erDiagram
- TEACHERS ||--o{ STUDENTS : owns
- TEACHERS ||--o{ PROGRESS_NOTES : writes
- STUDENTS ||--o{ ATTENDANCE : has
- STUDENTS ||--o{ PROGRESS_NOTES : has
- TEACHERS {
-  bigint id PK
-  varchar full_name
-  varchar email UK
-  varchar password_hash
-  varchar role
-  datetime created_at
-  datetime updated_at
- }
- STUDENTS {
-  bigint id PK
-  bigint teacher_id FK
-  varchar full_name
-  varchar roll_id
-  varchar class_name
-  varchar subject_group
-  date enrollment_date
-  text academic_notes
-  bit is_active
-  datetime created_at
-  datetime updated_at
- }
- ATTENDANCE {
-  bigint id PK
-  bigint student_id FK
-  date attendance_date
-  varchar status
-  datetime created_at
-  datetime updated_at
- }
- PROGRESS_NOTES {
-  bigint id PK
-  bigint student_id FK
-  bigint teacher_id FK
-  varchar category
-  text content
-  datetime created_at
-  datetime updated_at
- }
+  teachers ||--o{ students : owns
+  teachers ||--o{ classrooms : owns
+  teachers ||--o{ subjects : owns
+  teachers ||--o| teacher_preferences : configures
+  teachers ||--o{ password_reset_tokens : recovers
+  classrooms ||--o{ subjects : contains
+  classrooms ||--o{ classroom_memberships : records
+  students ||--o{ classroom_memberships : joins
+  classrooms ||--o{ attendance_sessions : schedules
+  subjects ||--o{ attendance_sessions : teaches
+  students ||--o{ attendance : receives
+  attendance_sessions |o--o{ attendance : marks
+  students ||--o{ progress_notes : participates
+  subjects |o--o{ progress_notes : categorizes
+  classrooms |o--o{ progress_notes : snapshots
+  progress_notes ||--o{ participation_attachments : supports
+  students ||--o{ teacher_feedback : receives
+  subjects |o--o{ teacher_feedback : relates
+  students ||--o{ leave_requests : requests
+  leave_requests ||--o{ leave_attachments : supports
 ```
 
-- Unique `teachers.email`; emails are stripped and normalized to lowercase before storage.
-- Unique `(students.teacher_id, students.roll_id)`, including archived students. Different teachers can reuse the same roll ID.
-- Unique `(attendance.student_id, attendance.attendance_date)`. Status CHECK permits PRESENT, ABSENT, LATE. Unmarked means no row exists.
-- Foreign keys preserve referential integrity. No cascading physical student delete is exposed.
-- Indexes support active rosters, attendance dates and recent notes.
-- Attendance and notes remain readable by their owner after a student is archived. Inactive students are excluded from dashboard totals and recent lists.
-- Attendance before enrollment is rejected with 422. Repeated attendance POST updates the existing record. Bulk inputs with repeated student/date keys are rejected before writes.
+| Table | Key additions / guarantees |
+|---|---|
+| `teachers` | Existing BCrypt password, unique email, session version, timestamps |
+| `students` | Existing teacher/roll uniqueness retained, classroom reference, optional email/phone/department/section/year/photo key, soft archive |
+| `classrooms` | Owner, name, department, section, academic year, semester, description, active flag |
+| `subjects` | Owner and classroom FKs; unique `(classroom_id, code)`; archive flag |
+| `classroom_memberships` | Student/classroom/teacher FKs; inclusive start and exclusive end; historical intervals retained |
+| `attendance_sessions` | Owner, classroom, subject, date, period; unique `(classroom_id, session_date, period)` |
+| `attendance` | Existing rows retained; optional session and classroom references; unique student/session and legacy student/date constraints |
+| `progress_notes` | Reused for participation: optional subject/classroom, title/date, nullable marks, feedback, archive flag; paired-mark check constraint |
+| `participation_attachments` | Parent, uploader, original name, opaque storage key, MIME, bytes, timestamps |
+| `teacher_feedback` | Student/teacher/optional subject, category/title/description, optional 1–5 rating, date |
+| `leave_requests` | Student/teacher, inclusive dates, type/reason, pending/approved/rejected, remarks and decision timestamp |
+| `leave_attachments` | Private file metadata, same storage contract as participation files |
+| `teacher_preferences` | One per teacher; defaults 75% minimum, 10 marks, 60/40 weights, excluded leave; optional semester dates |
+| `storage_objects` | Durable journal: WRITING, LIVE, DELETE. Referenced object checks prevent accidental cleanup |
+| `password_reset_tokens` | Existing OTP/reset HMAC, expiration, consumption and rate-limit state retained |
 
-Setup:
+## Migration rules
 
-```sql
-CREATE DATABASE IF NOT EXISTS classtrack_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-```
+V6 derives classrooms from distinct existing `(teacher_id, class_name)` values. This copies actual user data; it does not seed sample classrooms or students. Current student classroom references and initial membership intervals are populated from those records. Archived students' membership ends at the later of their joining date and archive-update date. The old schema has no earlier transfer history, so it cannot reconstruct transfers that were never stored.
 
-Flyway runs V1–V5 at startup. Do not edit applied migrations; add a new version for later schema changes. `ddl-auto=validate` prevents Hibernate from silently changing the schema.
+Existing attendance rows keep IDs, statuses, dates and timestamps. Their `session_id` remains NULL and a generated `legacy_date` enforces the original one-mark-per-student/day rule. Session rows have a separate unique `(student_id, session_id)` constraint. V6 removes only the old conflicting day index; it does not delete attendance. Legacy rows are counted as recorded sessions, never assigned a fabricated subject or inferred absent roster.
 
+Existing progress notes keep text, category, IDs, owner and timestamps. Migration sets a generic title and activity date from the original creation timestamp. Scores remain NULL and are excluded from scored totals.
 
-## V5 password recovery
+All new tables have foreign keys and relevant teacher/student/classroom/subject/date indexes. Application services validate ownership for supplied references. Soft archive retains history. A student's roll number remains reserved while archived. Restore validates the roll and classroom, and creates a new membership interval.
 
-The migration adds `teachers.session_version BIGINT NOT NULL DEFAULT 0` and creates `password_reset_tokens`. Its primary key is `id`. Unique indexed `email_key` identifies a normalized email by keyed digest. Nullable `user_id` references `teachers.id`; an unknown address keeps only a keyed identifier. `reset_token_hash` has a unique index for single-use lookup. `last_sent_at` is indexed for cleanup.
+## Transactions and storage
 
-Each challenge stores `otp_hash`, `otp_expires_at`, `reset_token_hash`, `reset_token_expires_at`, `verified_at`, `consumed_at`, `failed_attempts`, `last_sent_at` and `created_at`. The hourly send limit uses `send_window_start` and `send_count`. Reissuing a code replaces the challenge under a row lock. Successful reset clears the token digest and increments the teacher’s session version. Under default settings hourly cleanup removes challenges last sent over 24 hours ago. [V5 migration](../Backend/src/main/resources/db/migration/V5__password_recovery.sql)
+Bulk attendance is a single transaction. Student row locks serialize membership changes, leave approvals and attachment-count checks. Approved-leave overlap checks use locking reads to observe committed changes under InnoDB repeatable-read isolation. Upload-count reads also lock current rows. The database preserves the original attendance status when a leave decision changes.
+
+The storage journal is written in a separate transaction before object upload. Metadata and LIVE state commit in the outer transaction; exceptions roll that transaction back. A worker retries old WRITING/DELETE objects only after checking all metadata references. File bytes remain outside MySQL. Storage keys never appear in API responses.
+
+Back up both database and object storage before upgrading. Never edit applied migration files or change Flyway checksums to suppress an error. Add the next numbered migration for subsequent schema changes.

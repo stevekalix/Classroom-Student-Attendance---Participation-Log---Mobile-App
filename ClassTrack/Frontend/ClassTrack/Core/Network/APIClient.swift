@@ -3,6 +3,61 @@ import Foundation
 protocol APIClientProtocol: AnyObject {
  func request<T: Decodable>(_ path: String, method: HTTPMethod, query: [URLQueryItem], body: Data?) async throws -> T
 }
+
+extension APIClient {
+ func download(_ path: String, query: [URLQueryItem] = []) async throws -> Data {
+  let request = try authenticatedFileRequest(path, query: query)
+  let (data, response) = try await session.data(for: request)
+  try validateFileResponse(response, data: data)
+  return data
+ }
+ func upload(_ path: String, files: [UploadFile], field: String = "files", progress: @escaping @Sendable (Double) -> Void) async throws -> Data {
+  var request = try authenticatedFileRequest(path)
+  let boundary = "ClassTrack-\(UUID().uuidString)"
+  request.httpMethod = "POST"; request.timeoutInterval = 180
+  request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+  var body = Data()
+  for file in files {
+   let safeName = file.name.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_")
+   body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(field)\"; filename=\"\(safeName)\"\r\nContent-Type: \(file.mime)\r\n\r\n".utf8))
+   body.append(file.data); body.append(Data("\r\n".utf8))
+  }
+  body.append(Data("--\(boundary)--\r\n".utf8))
+  let delegate = UploadProgressDelegate(progress: progress)
+  let (data, response) = try await session.upload(for: request, from: body, delegate: delegate)
+  try validateFileResponse(response, data: data)
+  return data
+ }
+ private func authenticatedFileRequest(_ path: String, query: [URLQueryItem] = []) throws -> URLRequest {
+  guard let token else { throw APIError.unauthorized }
+  guard var parts = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false) else { throw APIError.invalidResponse }
+  parts.queryItems = query.isEmpty ? nil : query
+  guard let url = parts.url else { throw APIError.invalidResponse }
+  var request = URLRequest(url: url); request.timeoutInterval = 90
+  request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+  return request
+ }
+ private func validateFileResponse(_ response: URLResponse, data: Data) throws {
+  guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+  if http.statusCode == 401 { onUnauthorized?(); throw APIError.unauthorized }
+  guard (200..<300).contains(http.statusCode) else {
+   let error = try? JSONDecoder().decode(APIResponse<EmptyResponse>.self, from: data)
+   throw APIError.server(http.statusCode, error?.message ?? "File transfer failed. Please retry.")
+  }
+ }
+}
+struct UploadFile: Identifiable {
+ let id = UUID()
+ let name, mime: String
+ let data: Data
+}
+private final class UploadProgressDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+ let progress: @Sendable (Double) -> Void
+ init(progress: @escaping @Sendable (Double) -> Void) { self.progress = progress }
+ func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+  if totalBytesExpectedToSend > 0 { progress(Double(totalBytesSent) / Double(totalBytesExpectedToSend)) }
+ }
+}
 @MainActor
 final class APIClient: APIClientProtocol {
  static let shared = APIClient()

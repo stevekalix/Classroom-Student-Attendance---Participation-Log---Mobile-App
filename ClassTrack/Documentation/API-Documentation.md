@@ -1,122 +1,140 @@
-# REST API
+# ClassTrack 2.0 API
 
-Base URL: `http://127.0.0.1:8080/api/v1` locally. Production must use HTTPS. JSON property names are camelCase. Identifiers are 64-bit integers. Dates are `yyyy-MM-dd`; timestamps are UTC ISO-8601 strings.
+Base path: `/api/v1`. Private endpoints require `Authorization: Bearer <JWT>`. Cross-teacher resource IDs return 404. JSON responses use `{"success":true,"data":...}`; errors use `{"success":false,"message":"...","code":"..."}`. Deletes commonly return 204 with no body. Files return binary responses, with private/no-store caching and safe Content-Disposition headers.
 
-Send `Authorization: Bearer <token>` except on the six public authentication POST routes and `/actuator/health`. Teacher IDs in payloads are never used to determine ownership.
+Pagination: `page=0&size=20` (maximum size 100), returning `content`, `number`, `totalPages`, `totalElements`. Histories use pages; summary responses are consolidated. A missing/expired/revoked JWT returns 401.
 
-## Envelopes
+## Authentication and preferences
 
-Success: `{"success":true,"message":"Success","data":{...},"code":null}`.
+Existing registration, login, `/auth/me`, forgot-password, resend-otp, verify-otp and reset-password endpoints are unchanged. Added:
 
-Failure: `{"success":false,"message":"Roll ID already exists","data":null,"code":"DUPLICATE_ROLL_ID"}`.
-
-DELETE returns 204 with no body. Lists of attendance/notes are arrays in `data`. Student lists use `data: {content: [...], number: 0, totalPages: 1, totalElements: 12}`.
-
-## Routes
-
-| Method | Path | Input | Result |
-|---|---|---|---|
-| POST | `/auth/register` | fullName, email, password | 201 AuthResponse |
-| POST | `/auth/login` | email, password | 200 AuthResponse |
-| GET | `/auth/me` | none | Teacher |
-| GET | `/students` | query parameters below | paginated Students |
-| POST | `/students` | StudentRequest | 201 Student |
-| GET | `/students/{id}` | owned ID | Student |
-| PATCH | `/students/{id}` | complete StudentRequest | updated Student |
-| DELETE | `/students/{id}` | owned ID | 204; soft deletion |
-| GET | `/attendance?date=YYYY-MM-DD` | required date | active roster's saved marks |
-| POST | `/attendance` | AttendanceRequest | 200 upserted Attendance |
-| POST | `/attendance/bulk` | `{records:[AttendanceRequest,...]}` | 200 updated marks; atomic |
-| PATCH | `/attendance/{id}` | AttendanceRequest | 200; student/date must match original |
-| GET | `/students/{id}/attendance` | owned student | history, newest date first |
-| GET | `/students/{id}/attendance/summary` | owned student | AttendanceSummary |
-| GET | `/students/{id}/notes` | owned student | notes, most recently updated first |
-| POST | `/students/{id}/notes` | NoteRequest | 201 Note |
-| PATCH | `/notes/{id}` | complete NoteRequest | updated Note |
-| DELETE | `/notes/{id}` | owned note | 204 |
-| GET | `/dashboard?date=YYYY-MM-DD` | optional date, UTC today default | DashboardSummary |
-
-Outside API base: `GET /actuator/health`, public, minimal status only.
-
-### Authentication
-
-```json
-{"fullName":"Sample Teacher","email":"teacher@example.com","password":"ExamplePassword123!"}
-```
-
-Registration and reset require at least eight Unicode code points, an ASCII uppercase letter, lowercase letter, digit and ASCII punctuation or symbol, within 72 UTF-8 bytes. Existing passwords still work at login. Login omits fullName. AuthResponse contains token, tokenType (`Bearer`), expiresIn (seconds), and teacher `{id,fullName,email}`. Email is unique. Password hashes never leave the backend. Registration/login have a limit of 20 requests per IP/minute; excess calls return 429 and Retry-After.
-
-### Password recovery
-
-All four endpoints are public JSON POST requests under `/api/v1/auth`. Successful calls return HTTP 200 in the usual envelope. The code and token remain strings so leading zeroes are preserved.
-
-| Path | Request body | Success |
+| Method | Path | Body / result |
 |---|---|---|
-| `/forgot-password` | `{"email":"teacher@example.com"}` | Generic email acknowledgement, null data |
-| `/resend-otp` | Same as forgot-password | New code replaces earlier code and reset token |
-| `/verify-otp` | `{"email":"teacher@example.com","otp":"<six digits>"}` | `data.resetToken`, a 43-character opaque string |
-| `/reset-password` | `{"resetToken":"<token>","newPassword":"<new>","confirmPassword":"<new>"}` | “Password reset successfully.” and null data |
-
-Codes expire in five minutes. Verification consumes the code and issues a ten-minute token. Each code allows five guesses. Both send endpoints share a 60-second cooldown and a five-send hourly limit per address. Recovery also has a separate 20-request per IP/minute budget. A successful reset requires a different password, consumes the token and revokes all previous sessions.
-
-| HTTP | Recovery codes and next action |
-|---|---|
-| 400 | `INVALID_OTP`, retry entry. `OTP_EXPIRED`, request another code. `INVALID_RESET_TOKEN`, restart recovery. `PASSWORD_MISMATCH`, `PASSWORD_UNCHANGED`, or `VALIDATION_ERROR`, correct the form. |
-| 429 | `RESEND_COOLDOWN`, wait a minute. `EMAIL_RATE_LIMITED`, wait for the hourly window. `OTP_ATTEMPTS_EXCEEDED`, request a fresh code after cooldown. `RATE_LIMITED`, wait for the IP window. |
-| 503 | `MAIL_UNAVAILABLE`, mail credentials or sender are missing. |
-
-In Postman, use the **Password recovery** folder with a disposable registered mailbox. Supply the recovery address, OTP, reset token and new password as local environment values. Send requests individually. Resend is optional. Copy `data.resetToken` into the local reset token variable after verification.
-
-### Student request
+| PUT | `/auth/profile` | `fullName`, current `email`; updates name, returns teacher |
+| POST | `/auth/change-password` | `currentPassword`, `newPassword`; invalidates all current JWTs |
+| POST | `/auth/logout` | Invalidates all current JWTs for the teacher |
+| GET / PUT | `/preferences` | Minimum attendance, weights, score maximum, leave policy, semester dates |
 
 ```json
-{"fullName":"Arun Kumar","rollId":"CSE001","className":"Third Year","subjectGroup":"Computer Science","enrollmentDate":"2026-11-25","academicNotes":"Good academic performance"}
+{"minimumAttendance":75,"attendanceWeight":60,"participationWeight":40,"maximumScore":10,"leavePolicy":"EXCLUDE","semesterStart":"2026-07-01","semesterEnd":"2026-12-31"}
 ```
 
-PATCH currently expects all required student fields; it replaces this editable form, not an arbitrary JSON Merge Patch. Maximum lengths: fullName 150, rollId 50, className/subjectGroup 100, academicNotes 10,000. Student response adds id, isActive, attendanceStatus. `attendanceStatus` is PRESENT, ABSENT, LATE or UNMARKED.
+Weights must total 100. Leave policies: `EXCLUDE`, `ABSENCE`, `CREDIT`. Semester dates must both be present or both absent. Email changes require a verification flow and are intentionally rejected by the profile endpoint.
 
-Student query parameters:
+## Students, classrooms and subjects
 
-| Parameter | Default | Meaning |
+| Method | Path | Behavior |
 |---|---|---|
-| search | empty | case-insensitive substring of name or roll ID; literal wildcard characters escaped |
-| className | empty | case-insensitive exact match |
-| subjectGroup | empty | case-insensitive exact match |
-| status | omitted | PRESENT, ABSENT, LATE, UNMARKED |
-| date | UTC today | day for attendance status/filter |
-| active | true | false lists archived students |
-| page | 0 | zero-based page |
-| size | 20 | 1–100 |
-| sort | fullName | fullName, rollId, enrollmentDate, createdAt; ascending with ID tiebreaker |
+| GET / POST | `/students` | Paged roster / create |
+| GET / PUT / PATCH / DELETE | `/students/{id}` | Read / update / legacy update / archive |
+| PATCH | `/students/{id}/restore` | Validate and restore archived student |
+| GET | `/students/{id}/summary` | Student 360: personal info, date-range scores, performance and recent care histories |
+| POST / GET | `/students/{id}/photo` | Multipart `file` upload / authenticated download |
+| GET / POST | `/classrooms` | Paged list / create |
+| GET / PUT / DELETE | `/classrooms/{id}` | Read / update / archive |
+| PATCH | `/classrooms/{id}/restore` | Restore classroom |
+| GET / POST | `/classrooms/{id}/students` | Current paged roster / assign or transfer |
+| DELETE | `/classrooms/{id}/students/{studentId}?effectiveDate=YYYY-MM-DD` | End membership without deleting history |
+| GET | `/classrooms/{id}/summary` | Scoped analytics |
+| GET / POST | `/subjects` | Paged list / create |
+| GET / PUT / DELETE | `/subjects/{id}` | Read / update / archive |
 
-Combine parameters freely, e.g. `/students?search=kumar&subjectGroup=Computer%20Science&status=PRESENT&date=2026-11-25&page=0&size=20`.
+Roster filters: `search` (name/roll), `className`, `subjectGroup`, `classroomId`, `department`, `section`, `active`, daily attendance `status`, `date`; sorts `fullName`, `rollId`, `enrollmentDate`, `createdAt`, `attendancePercentage`. Roster attendance sorting uses lifetime recorded marks through today; policy-adjusted scores are supplied by summary APIs. Roll uniqueness includes archived students.
 
-### Attendance
+Student input preserves legacy names: `fullName`, `rollId`, `className`, `subjectGroup`, `enrollmentDate`, `academicNotes`; added optional `classroomId`, `email`, `phone`, `department`, `section`, `academicYear`. Enrollment date cannot be rewritten after memberships exist. Choose the membership endpoint with an explicit effective date for historical transfers.
+
+Classroom input: `name`, optional `department`, `section`, `academicYear`, `semester`, `description`. Subject input: `classroomId`, `name`, `code`, optional `description`. Membership body: `{"studentId":1,"effectiveDate":"2026-11-01"}`. End dates are exclusive; transfer dates cannot be future dates.
+
+## Session attendance
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET / POST | `/attendance/sessions` | Paged sessions / create or retrieve same classroom/date/period |
+| GET | `/attendance/sessions/{id}/students` | Paged students enrolled at that date, with saved marks |
+| POST | `/attendance/bulk` | Transactional session or legacy daily upsert |
+| GET | `/attendance` | Paged history with student/classroom/subject/session/status/date-range filters |
+| PUT / PATCH | `/attendance/{id}` | Correct status; student/date cannot change |
+| GET | `/attendance/summary` | Shared range and scope aggregates |
+| GET | `/attendance/student/{id}/summary` | Student range aggregates |
+| GET | `/attendance/classroom/{id}/summary` | Classroom range aggregates |
 
 ```json
-{"studentId":1,"attendanceDate":"2026-11-25","status":"PRESENT"}
+{"classroomId":1,"subjectId":1,"sessionDate":"2026-11-01","period":"1"}
 ```
-
-Only PRESENT/ABSENT/LATE can be saved. No record means UNMARKED. AttendanceResponse contains id, studentId, attendanceDate, status. Bulk saves accept 1–500 distinct student/date pairs. Changing status for an existing date reuses its ID. Invalid ownership/date or any write failure rolls back the batch. Concurrent conflicting inserts return 409; retry to upsert after the winning transaction commits.
-
-AttendanceSummary: totalDays, presentDays, absentDays, lateDays, attendancePercentage. Percentage rounds to two decimals and returns zero without marked days. `(presentDays + lateDays) / totalDays × 100`.
-
-### Notes
 
 ```json
-{"category":"PARTICIPATION","content":"Led the class discussion today."}
+{"sessionId":1,"records":[{"studentId":1,"status":"PRESENT"},{"studentId":2,"status":"LATE"}]}
 ```
 
-Categories: ACADEMIC_PROGRESS, PARTICIPATION, BEHAVIOR, GENERAL. Nonblank content up to 10,000 characters. Response: id, studentId, teacherId, category, content, createdAt, updatedAt. Timestamps are generated by the backend, not the client.
+A batch accepts up to 500 explicit marks. No missing row becomes absent. Duplicate students in a batch are rejected and any invalid row rolls back the whole save. Future sessions can be scheduled, but future attendance cannot be marked. A classroom/date/period is unique across subjects; another subject at that time is rejected.
 
-### Dashboard
+Legacy APIs remain: `POST /attendance`, `GET /attendance?date=YYYY-MM-DD`, legacy bulk `{"records":[{"studentId":1,"attendanceDate":"2026-11-01","status":"PRESENT"}]}`, `GET /students/{id}/attendance`, `GET /students/{id}/attendance/summary`, `/dashboard`. The `date` query explicitly selects the legacy daily response shape; omit `date` and use `startDate/endDate` for paginated multi-session history.
 
-Returns totalStudents, presentCount, absentCount, lateCount, unmarkedCount, attendancePercentage, recentStudents (up to 5) and recentNotes (up to 5). Only active students count. Unmarked = active students minus saved marks for the requested day; it is never treated as absent. Percentage denominator is marked students.
+## Attendance calculation
 
-## Errors
+Shared query parameters: inclusive `startDate`, `endDate`, optional `studentId`, `classroomId`, `subjectId`, attendance `status`, participation `category`, `department`, `semester`. Default range is the current UTC month through today. Invalid reversed ranges return 422. Future dates are capped at today during analytics. Status filters select the subset of attendance facts before aggregation; leave calculations retain the original status of every fact.
 
-400 malformed/invalid input; 401 missing/invalid/expired JWT or wrong credentials; 403 denied authorization; 404 missing or foreign-owned resource; 409 uniqueness conflict; 422 attendance before enrollment or marking an inactive student; 429 authentication limit; 500 sanitized internal error. No stack traces, passwords or signing secrets are returned. Clients should preserve input after errors and offer retry; 401 requires manual login or a still-valid biometric session.
+Without approved leave:
 
-## Swagger
+```text
+marked = present + absent + late
+percentage = (present + late) / marked * 100
+scoreOutOf100 = percentage
+attendanceScore = percentage / 100 * maximumScore
+```
 
-Dev profile: `/swagger-ui/index.html` and `/v3/api-docs`, protected by bearer authentication. See [backend instructions](../Backend/README.md). Production profile disables both.
+Eligibility counts scheduled sessions for the student's historical membership plus actual recorded sessions. Legacy marks count as separate recorded sessions, with no invented subject. Weekends and holidays do not create sessions or absences. `unmarked` is shown separately. `totalMarkedSessions`, `present`, `absent`, `late` always preserve raw marks.
+
+For `EXCLUDE`, leave-covered sessions contribute neither denominator nor credit. For `ABSENCE`, each eligible approved-leave session contributes denominator but no credit. For `CREDIT`, each contributes denominator and credit. Unmarked non-leave sessions never enter the denominator. No marked attendance, or a zero calculation denominator, returns `NO_DATA`, zero percentage and zero score. `calculationSessions` explains the adjusted denominator.
+
+```http
+GET /api/v1/attendance/student/1/summary?startDate=2026-11-01&endDate=2026-11-30
+```
+
+```json
+{"success":true,"data":{"studentId":1,"startDate":"2026-11-01","endDate":"2026-11-30","totalEligibleSessions":25,"totalMarkedSessions":25,"present":20,"absent":3,"late":2,"approvedLeave":0,"unmarked":0,"calculationSessions":25,"attendancePercentage":88.00,"scoreOutOf100":88.00,"attendanceScore":8.80,"maximumScore":10,"leavePolicy":"EXCLUDE","status":"GOOD","lowAttendance":false,"subjectWise":[],"trends":[],"daily":[]}}
+```
+
+Classification: Excellent â‰¥90, Good â‰¥75, Needs Improvement â‰¥60, Critical below 60, No Data with no usable marks. Percentages and scaled scores are rounded to two decimals. The teacher's minimum attendance default is 75; it controls warnings independently of the classification labels.
+
+## Participation and attachments
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET / POST | `/participations` | Paged filtered records / create |
+| GET / PUT / DELETE | `/participations/{id}` | Read / edit / archive |
+| GET | `/participations/student/{id}` | Paged student history |
+| GET | `/participations/summary` | Participation aggregates |
+| GET | `/participations/student/{id}/summary` | Student scores |
+| GET / POST | `/participations/{id}/attachments` | Metadata / multipart `files` |
+| GET / DELETE | `/attachments/{id}/download`, `/attachments/{id}` | Original bytes / remove attachment |
+
+Participation body:
+
+```json
+{"studentId":1,"classroomId":1,"subjectId":1,"title":"November quiz","category":"QUIZ","description":"Electricity concepts","activityDate":"2026-11-10","marksObtained":8,"maximumMarks":10,"feedback":"Good explanation"}
+```
+
+Categories: `CLASSROOM_DISCUSSION`, `ASSIGNMENT`, `QUIZ`, `PRESENTATION`, `SEMINAR`, `GROUP_DISCUSSION`, `PRACTICAL_ACTIVITY`, `PROJECT`, `HOMEWORK`, `ACHIEVEMENT`, `BEHAVIOUR`, `SPORTS`, `OTHER`; legacy `ACADEMIC_PROGRESS`, `PARTICIPATION`, `BEHAVIOR`, `GENERAL` remain valid. Old note endpoints remain available.
+
+Both mark values must be present or both absent. Obtainedâ‰¥0, maximum>0, obtainedâ‰¤maximum. Percentage is sum(obtained)/sum(maximum)Ã—100; unscored notes do not affect it. Responses include total/scored activities, marks, percentage, status, category/subject breakdowns and monthly trends. `GET /analytics/rankings` includes student participation scores and sorts complete combined performance descending. `GET /analytics/participation-ranking` orders scored students by participation percentage.
+
+Supported attachment extensions: PDF, JPG/JPEG, PNG, HEIC, WEBP, GIF, TIFF, DOC/DOCX, PPT/PPTX, XLS/XLSX, CSV, TXT, ZIP. Defaults:20MB/file,10/record. Multipart field is `files`, repeated for each attachment. Metadata returns `id`, `originalName`, `mimeType`, `fileSize`, `uploadedDate`. No public URL or storage key is returned.
+
+## Feedback and leave
+
+Feedback: `GET/POST /feedback`, `GET/PUT/DELETE /feedback/{id}`, `GET /feedback/student/{id}`. Filters: student, date range, category. Input: studentId, optional subjectId, category, title, description, optional rating1â€“5, feedbackDate. Categories: `ACADEMIC_PERFORMANCE`, `CLASSROOM_PARTICIPATION`, `BEHAVIOUR`, `DISCIPLINE`, `ATTENDANCE`, `COMMUNICATION`, `IMPROVEMENT_SUGGESTIONS`, `ACHIEVEMENT`, `GENERAL_FEEDBACK`.
+
+Leave: `GET/POST /leaves`, `GET/PUT /leaves/{id}`, `GET /leaves/student/{id}`, `PATCH /leaves/{id}/approve`, `PATCH /leaves/{id}/reject`. Creation/edit fields: studentId, startDate, endDate, leaveType, reason. Types: `MEDICAL`, `PERSONAL`, `EMERGENCY`, `ON_DUTY`, `OTHER`. New requests are PENDING; only pending records can be edited. Decision body: `{"remarks":"Reviewed certificate"}`. Approved periods for a student cannot overlap, including concurrent approvals. Date filters select overlapping periods.
+
+`GET/POST /leaves/{id}/attachments`, `GET /leave-attachments/{id}/download`, `DELETE /leave-attachments/{id}` use the same private attachment contract.
+
+## Analytics and reports
+
+`GET /analytics/dashboard`, `/analytics/low-attendance`, `/analytics/rankings`, `/analytics/student/{id}/performance`, `/analytics/classroom/{id}/performance` use the shared range/scope. Dashboard includes current roster totals, today's session counts, range scores, low-performing and top students, recent records and chart groups. Group objects provide `groupKey`, optional `groupName` and server-calculated percentages. Feedback/leave classroom report scope uses the student's current classroom because those records do not store a historical classroom snapshot.
+
+Combined score defaults to `attendancePercentage*0.60 + participationPercentage*0.40`. Both components use the same range. Missing either component returns `overallScore:null,status:INCOMPLETE`, never an implicit zero.
+
+Reports: `GET /reports/{type}/{format}`, where type is `attendance`, `participation`, `feedback`, `leave`, `performance`, `low-attendance`, or `student`, and format is `pdf` or `csv`. The `student` type requires studentId. Also supported: `GET /reports/student/{id}/pdf`. Daily/monthly/classroom/subject/custom attendance reports are the attendance report with corresponding date/scope filters. PDFs include headings, paged tables and page counts; CSV uses UTF-8 BOM, proper escaping and formula-prefix protection. Report downloads require JWTs. The complete student PDF contains personal data, attendance/participation, feedback and leave histories.
+
+Typical errors:400 malformed input,401 session failure,404 foreign/missing resource,409 duplicate unique key,413 oversized multipart request,422 business validation,429 authentication rate limit,503 file or mail service unavailable. Retry transient errors; correct validation failures before resubmitting.

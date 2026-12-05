@@ -3,5 +3,14 @@
 **/DerivedData/
 **/xcuserdata/
 .env
+.env.*
+!.env.example
+!.env.*.example
 *.log
 .idea/
+
+/Backend/storage/
+
+/ClassTrack/jwt
+.env
+.env.local
