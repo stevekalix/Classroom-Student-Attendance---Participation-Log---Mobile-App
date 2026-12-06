@@ -1,2 +1,5 @@
-/.github
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/verify.yml
 /.vscode

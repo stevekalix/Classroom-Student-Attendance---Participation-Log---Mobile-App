@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "project": 1,
+    "env": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "24672000000026004",
+      "name": "Classroom-ios-App",
+      "domain": {
+        "id": "50048587071",
+        "name": "classroom-ios-app-60057984404.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60057984404",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}

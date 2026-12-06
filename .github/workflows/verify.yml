@@ -1,0 +1,58 @@
+name: Verify ClassTrack
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0.42
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test-password
+          MYSQL_DATABASE: classtrack_test_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-test-password"
+          --health-interval=10s --health-timeout=5s --health-retries=20
+    env:
+      TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/classtrack_test_ci?connectionTimeZone=UTC
+      TEST_DB_USERNAME: root
+      TEST_DB_PASSWORD: ci-test-password
+    defaults:
+      run:
+        working-directory: ClassTrack/Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ClassTrack/Backend/pom.xml
+      - run: chmod +x mvnw && ./mvnw -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-results
+          path: |
+            ClassTrack/Backend/target/surefire-reports/
+            ClassTrack/Backend/target/*.jar
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select available iPhone simulator and run XCTest
+        shell: bash
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for a in json.load(sys.stdin)["devices"].values() for d in a if d["name"].startswith("iPhone")))')
+          xcodebuild -project ClassTrack/Frontend/ClassTrack.xcodeproj -scheme ClassTrack -destination "platform=iOS Simulator,id=$DEVICE" -resultBundlePath TestResults.xcresult CODE_SIGNING_ALLOWED=NO test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-results
+          path: TestResults.xcresult

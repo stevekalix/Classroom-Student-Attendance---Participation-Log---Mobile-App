@@ -1,4 +1,4 @@
-# ClassTrack
+# ClassTrack 2.0
 
 An iPhone classroom attendance and participation app. SwiftUI connects to a separate Java 21 / Spring Boot 4 backend, with MySQL persistence. There are no seeded classroom records or fake runtime APIs.
 
@@ -11,13 +11,15 @@ An iPhone classroom attendance and participation app. SwiftUI connects to a sepa
 
 ## Start the backend
 
+To use Aiven without installing local MySQL, follow the [Windows, macOS and AppSail cloud setup](ClassTrack/Backend/AIVEN.md). The steps below are for local MySQL with the `dev` profile.
+
 Install Java 21 and MySQL 8.0.16+ (tested with 8.0.42). Create the local database:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS classtrack_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 ```
 
-Local defaults are `localhost:3306`, database `classtrack_db`, user `root`, password `root123`. Change them with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`. These credentials are for local development only.
+The `dev` profile defaults to `localhost:3306`, database `classtrack_db`, user `root`. Override them with `DB_URL` and `DB_USERNAME`. Set `DB_PASSWORD` explicitly; no password is built into application configuration. Cloud and production profiles require all three variables.
 
 PowerShell:
 
@@ -30,16 +32,19 @@ $rng.GetBytes($bytes)
 $rng.Dispose()
 $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 $env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Local MySQL password' -AsSecureString)).Password
 .\mvnw.cmd spring-boot:run
 ```
 
 macOS/Linux:
 
-```sh
+```zsh
 cd ClassTrack/Backend
 export JAVA_HOME=$(/usr/libexec/java_home -v 21) # macOS
 export JWT_SECRET="$(openssl rand -base64 48)"
 export SPRING_PROFILES_ACTIVE=dev
+read -rs 'DB_PASSWORD?Local MySQL password: '; echo
+export DB_PASSWORD
 chmod +x mvnw
 ./mvnw spring-boot:run
 ```
@@ -56,9 +61,11 @@ Verify `http://localhost:8080/actuator/health`. The API base is `http://127.0.0.
 
 ## Implemented behavior
 
-Four tabs provide dashboard analytics, paginated/searchable roster, dated attendance entry, and settings. Students can be created, edited and archived. Attendance is an upsert per student/date; bulk saves are atomic. Notes support all four categories with edit/delete. Dashboard totals refresh after mutations. Unmarked students never count as absent. Attendance percentage is `(present + late) / marked × 100`, with zero for no marks.
+Five tabs provide Dashboard, Classrooms, Students, Attendance and More. The existing authentication, OTP recovery, Keychain and biometric flows remain in place. ClassTrack 2.0 adds classroom/subject management, historical classroom memberships, archived-student restoration, optional student contact details and photos, period-based attendance, scored participation, private attachments, feedback, leave decisions, Student 360, configurable performance scores and PDF/CSV reports.
 
-All records are scoped to the signed-in teacher. Soft deletion retains attendance and notes; choose inactive students in roster filters to view archived records. A roll ID remains reserved after archival. There is no reactivation endpoint.
+All records remain teacher-scoped. Roll IDs stay reserved after archival. Flyway V6 extends V1–V5 without changing them; existing daily marks and unscored notes remain valid. New attendance uses student/session uniqueness. Unmarked sessions are shown separately and never automatically become absences. Default scoring is `(present + late) / marked × 100`; approved leave is excluded by default. [Calculation and API details](ClassTrack/Documentation/API-Documentation.md).
+
+Development attachments use `ClassTrack/Backend/storage`. Production requires `STORAGE_PROVIDER=s3` with a private persistent S3-compatible bucket. See [storage and AppSail configuration](ClassTrack/Backend/README.md#classtrack-20-configuration). No deployment is performed automatically.
 
 ## Account recovery
 
@@ -66,6 +73,6 @@ On the sign-in screen, choose **Forgot Password?**, enter the registered email a
 
 ## Verification and limitations
 
-The verification record covers the Java build, isolated MySQL migrations and authentication tests, and iPhone simulator builds and XCTest runs. Physical-device signing and biometric hardware checks require an iPhone. [Testing](ClassTrack/Documentation/Testing.md)
+The 2.0 backend passes Maven verification against isolated MySQL 8.0.42, including a V5-to-V6 data-preservation test. The current environment is Windows: the new Swift sources have been syntax-checked, but an iOS build, XCTest execution and physical-device checks still require Xcode on macOS. A GitHub Actions workflow provides backend and iOS verification jobs. See [current test results](ClassTrack/Documentation/Testing.md) and the [implementation inventory](ClassTrack/Documentation/Implementation-Inventory.md).
 
 Release configuration requires your HTTPS API hostname; the example domain must be replaced. A release does not enable local-network ATS exceptions. Production deployment is not included. Use the `prod` Spring profile to require explicit database configuration and disable API documentation.
