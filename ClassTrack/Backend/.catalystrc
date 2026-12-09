@@ -22,7 +22,15 @@
           "idx": 1,
           "id": "60057984404",
           "name": "Development",
-          "type": 3
+          "type": 3,
+          "env_status": "Active",
+          "project_details": {
+            "project_name": "Classroom-ios-App",
+            "id": "24672000000026004",
+            "project_type": "Live"
+          },
+          "is_default": true,
+          "action_required": false
         }
       ]
     }

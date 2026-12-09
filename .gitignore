@@ -3,3 +3,5 @@
 /.github/workflows/*
 !/.github/workflows/verify.yml
 /.vscode
+
+/ClassTrack/Backend/app-config.json
