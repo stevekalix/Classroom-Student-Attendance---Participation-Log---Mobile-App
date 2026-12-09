@@ -11,7 +11,10 @@ jobs:
       - |
         set -eu
 
+        echo "ClassTrack CI/CD Pipeline Version 2"
+
         echo "Installing Java 21"
+
         mkdir -p /tmp/jdk21
 
         curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" -o /tmp/jdk21.tar.gz
@@ -19,31 +22,43 @@ jobs:
         tar -xzf /tmp/jdk21.tar.gz -C /tmp/jdk21 --strip-components=1
 
         export JAVA_HOME=/tmp/jdk21
-        export PATH="$JAVA_HOME/bin:$PATH"
 
-        java -version
+        /tmp/jdk21/bin/java -version
+
+        echo "Checking Node.js and NPM"
+
+        node --version
+        npm --version
+
+        echo "Installing Catalyst CLI"
+
+        npm install --prefix /tmp/catalyst-cli zcatalyst-cli@1.27.2
+
+        /tmp/catalyst-cli/node_modules/.bin/catalyst --version
 
         echo "Building ClassTrack Backend"
 
-        cd ClassTrack/Backend
+        cd /catalyst/ClassTrack/Backend
 
-        bash mvnw clean package -DskipTests
+        bash mvnw -B -ntp clean package -DskipTests
 
-        test -f target/classtrack-1.0.0.jar
+        echo "Verifying JAR File"
 
-        echo "Deploying to Catalyst"
+        test -f /catalyst/ClassTrack/Backend/target/classtrack-1.0.0.jar
 
-        catalyst deploy appsail \
-          --name iosapp \
-          --build-path "$PWD/target/classtrack-1.0.0.jar" \
-          --stack java21 \
-          --platform javase \
-          --command "java -jar classtrack-1.0.0.jar" \
-          --project 24672000000026004 \
-          --dc in \
-          --token "<< env.CATALYST_TOKEN >>"
+        ls -lh /catalyst/ClassTrack/Backend/target/classtrack-1.0.0.jar
 
-        echo "Deployment Completed"
+        echo "Deploying ClassTrack to Catalyst"
+
+        /tmp/catalyst-cli/node_modules/.bin/catalyst deploy appsail --name iosapp --build-path "/catalyst/ClassTrack/Backend/target/classtrack-1.0.0.jar" --stack java21 --platform javase --command "java -jar classtrack-1.0.0.jar" --project 24672000000026004 --dc in --token "<< env.CATALYST_TOKEN >>"
+
+        echo "Deployment Completed Successfully"
+
+        echo "Checking Backend Health"
+
+        curl --fail --retry 6 --retry-delay 10 --retry-all-errors "https://iosapp-50048587071.development.catalystappsail.in/actuator/health"
+
+        echo "ClassTrack CI/CD Completed"
 
 stages:
   - name: build-and-deploy
