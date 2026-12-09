@@ -1,0 +1,51 @@
+version: 1.0
+
+pipeline-when:
+  equal:
+    - << event.ref >>
+    - refs/heads/main
+
+jobs:
+  build-and-deploy:
+    steps:
+      - |
+        set -eu
+
+        echo "Installing Java 21"
+        mkdir -p /tmp/jdk21
+
+        curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" -o /tmp/jdk21.tar.gz
+
+        tar -xzf /tmp/jdk21.tar.gz -C /tmp/jdk21 --strip-components=1
+
+        export JAVA_HOME=/tmp/jdk21
+        export PATH="$JAVA_HOME/bin:$PATH"
+
+        java -version
+
+        echo "Building ClassTrack Backend"
+
+        cd ClassTrack/Backend
+
+        bash mvnw clean package -DskipTests
+
+        test -f target/classtrack-1.0.0.jar
+
+        echo "Deploying to Catalyst"
+
+        catalyst deploy appsail \
+          --name iosapp \
+          --build-path "$PWD/target/classtrack-1.0.0.jar" \
+          --stack java21 \
+          --platform javase \
+          --command "java -jar classtrack-1.0.0.jar" \
+          --project 24672000000026004 \
+          --dc in \
+          --token "<< env.CATALYST_TOKEN >>"
+
+        echo "Deployment Completed"
+
+stages:
+  - name: build-and-deploy
+    jobs:
+      - build-and-deploy
